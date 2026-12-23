@@ -1,6 +1,7 @@
 /**
- * 2D Pixel Art Christmas Night Finale (Home Alone 1990 mood)
- * + Pixel Snowfall Curtain transition.
+ * 2D Pixel Art Christmas Night Finale (Clear Starry Sky + Aurora Borealis +
+ * Joyful Animated Characters + Home Alone Mansion) + Snow Curtain Transition
+ * + Multi-Burst 2D Pixel Fireworks & 8-bit Web Audio Chime.
  *
  * Rendered strictly on a low-res integer pixel grid (180×320) using fillRect
  * so every upscaled pixel stays razor sharp with `image-rendering: pixelated`.
@@ -8,6 +9,21 @@
 
 export const SCENE_WIDTH = 180;
 export const SCENE_HEIGHT = 320;
+
+const FIREWORK_COLORS = [
+  '#FCE078', '#FFFFFF', '#D93829', '#34D399', '#60A5FA', '#FB923C', '#F472B6',
+];
+
+const BULB_COLORS = ['#D93829', '#FCE078', '#4ADE80', '#60A5FA'];
+
+let activeOverlayCancel = null;
+
+function claimOverlayCanvas() {
+  if (typeof activeOverlayCancel === 'function') {
+    activeOverlayCancel();
+    activeOverlayCancel = null;
+  }
+}
 
 export function createFlakes(count, width = SCENE_WIDTH, height = SCENE_HEIGHT, seed = 1990) {
   let s = seed >>> 0;
@@ -32,6 +48,32 @@ export function createFlakes(count, width = SCENE_WIDTH, height = SCENE_HEIGHT, 
   return flakes;
 }
 
+export function createFireworkParticles(originX, originY, count = 64, seed = 1225) {
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0xffffffff;
+  };
+  const particles = [];
+  for (let i = 0; i < count; i += 1) {
+    const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.28;
+    const speed = 28 + rand() * 88;
+    particles.push({
+      x: originX,
+      y: originY,
+      prevX: originX,
+      prevY: originY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 12,
+      color: FIREWORK_COLORS[Math.floor(rand() * FIREWORK_COLORS.length)],
+      size: rand() < 0.35 ? 3 : rand() < 0.78 ? 2 : 1,
+      life: 0,
+      maxLife: 0.65 + rand() * 0.75,
+    });
+  }
+  return particles;
+}
+
 function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -46,7 +88,6 @@ function drawPixelCircle(ctx, cx, cy, r, color) {
 }
 
 function drawPineTree(ctx, cx, baseY, height, colorDark, colorMid, snowColor) {
-  // Trunk
   px(ctx, cx - 2, baseY - 5, 4, 6, '#3B2218');
   const tiers = Math.max(3, Math.floor(height / 11));
   for (let t = 0; t < tiers; t += 1) {
@@ -58,7 +99,6 @@ function drawPineTree(ctx, cx, baseY, height, colorDark, colorMid, snowColor) {
       const rw = Math.max(1, Math.round(halfW * (row / tierH)));
       const col = row % 2 === 0 ? colorDark : colorMid;
       px(ctx, cx - rw, tierY - tierH + row, rw * 2 + 1, 1, col);
-      // Snow caps on upper rows of each tier
       if (row <= 2 && row < tierH - 2) {
         px(ctx, cx - rw, tierY - tierH + row, Math.max(1, Math.floor(rw * 0.9)), 1, snowColor);
         if (row === 1 && rw > 2) {
@@ -79,10 +119,10 @@ const STARS = [
   [104, 144, 1], [68, 134, 1], [128, 128, 1],
 ];
 
-const BULB_COLORS = ['#D93829', '#FCE078', '#4ADE80', '#60A5FA'];
-
 /**
- * Animated Home Alone 1990 2D Pixel Art Christmas Night backdrop.
+ * Animated Christmas Night 2D Pixel Art Scene:
+ * Clear starry sky, waving Aurora Borealis, flying Santa sleigh, Home Alone mansion,
+ * decorated tree, waving snowman, hopping reindeer & gingerbread buddy, falling snow.
  */
 export class PixelFinaleScene {
   constructor(canvas) {
@@ -92,15 +132,17 @@ export class PixelFinaleScene {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.ctx.imageSmoothingEnabled = false;
 
-    this.flakes = createFlakes(58, SCENE_WIDTH, SCENE_HEIGHT, 1990);
+    this.flakes = createFlakes(56, SCENE_WIDTH, SCENE_HEIGHT, 1990);
     this.smoke = [
-      { ox: 0, age: 0 },
-      { ox: 1, age: 0.33 },
-      { ox: -1, age: 0.66 },
+      { age: 0 },
+      { age: 0.33 },
+      { age: 0.66 },
     ];
     this.rafId = null;
     this.lastTime = 0;
-    this.elapsed = 0;
+    // Start at t = 4.8 so Santa & Rudolph are already gliding visibly across the aurora sky on frame 1
+    this.elapsed = 4.8;
+    this.active = false;
     this.reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -115,12 +157,11 @@ export class PixelFinaleScene {
         this.rafId = window.requestAnimationFrame((t) => this._tick(t));
       }
     };
-    this.active = false;
   }
 
   start() {
     this.active = true;
-    this._render(0);
+    this._render(this.elapsed);
     if (this.reducedMotion || this.rafId !== null) return;
     document.addEventListener('visibilitychange', this._onVisibility);
     this.lastTime = performance.now();
@@ -165,12 +206,12 @@ export class PixelFinaleScene {
   _render(t) {
     const ctx = this.ctx;
 
-    // 1. Stepped midnight winter sky with checkerboard dither seams
+    // 1. Clear deep starry midnight sky with dither seams
     const bands = [
-      [0, 56, '#060B18'],
-      [56, 56, '#0A1328'],
-      [112, 54, '#101E3D'],
-      [166, 58, '#17294E'],
+      [0, 56, '#050A16'],
+      [56, 56, '#09142B'],
+      [112, 54, '#0F2042'],
+      [166, 58, '#172C54'],
       [224, 96, '#1E355E'],
     ];
     for (let i = 0; i < bands.length; i += 1) {
@@ -185,7 +226,10 @@ export class PixelFinaleScene {
       }
     }
 
-    // 2. Twinkling stars
+    // 2. Undulating 2D Pixel Art Aurora Borealis (Northern Lights)
+    this._drawAurora(ctx, t);
+
+    // 3. Crisp twinkling stars visible through the clear aurora sky
     for (let i = 0; i < STARS.length; i += 1) {
       const [sx, sy, kind] = STARS[i];
       const pulse = Math.sin(t * (1.8 + (i % 5) * 0.4) + i * 1.7);
@@ -202,10 +246,9 @@ export class PixelFinaleScene {
       }
     }
 
-    // 3. Luminous pixel full moon (upper right, clear of envelope holly)
+    // 4. Luminous pixel full moon (upper right, clear of envelope holly)
     const mx = 152;
     const my = 50;
-    // Soft dithered moon halo
     for (let dy = -20; dy <= 20; dy += 1) {
       for (let dx = -20; dx <= 20; dx += 1) {
         const d2 = dx * dx + dy * dy;
@@ -216,68 +259,64 @@ export class PixelFinaleScene {
     }
     drawPixelCircle(ctx, mx, my, 12, '#F5D680');
     drawPixelCircle(ctx, mx - 1, my - 1, 10, '#FFF4C8');
-    // Subtle pixel craters
     px(ctx, mx - 5, my - 3, 3, 3, '#EED082');
     px(ctx, mx + 3, my + 2, 4, 3, '#E8C570');
     px(ctx, mx + 2, my - 5, 2, 2, '#EED082');
 
-    // 4. Far rolling snowy hills behind the mansion
+    // 5. Santa sleigh & Rudolph gliding across the aurora sky!
+    this._drawSantaSleigh(ctx, t);
+
+    // 6. Far rolling snowy hills behind the mansion
     for (let x = 0; x < SCENE_WIDTH; x += 1) {
       const hillY = 216 - Math.round(Math.sin(x * 0.032 + 0.5) * 10 + Math.cos(x * 0.06) * 4);
       px(ctx, x, hillY, 1, 46, '#233B63');
       if (x % 3 !== 0) px(ctx, x, hillY, 1, 2, '#6A86AD');
     }
 
-    // 5. Distant snow-dusted pines flanking the mansion
+    // 7. Distant snow-dusted pines
     drawPineTree(ctx, 18, 250, 56, '#0F2A26', '#193E36', '#C2D6E8');
     drawPineTree(ctx, 42, 244, 42, '#102C28', '#1C443B', '#D5E6F6');
     drawPineTree(ctx, 156, 248, 52, '#0F2A26', '#193E36', '#C2D6E8');
     drawPineTree(ctx, 134, 242, 38, '#102C28', '#1C443B', '#D5E6F6');
 
-    // 6. Home Alone 1990 Red-Brick Georgian Mansion (center midground)
+    // 8. Home Alone Red-Brick Georgian Mansion
     this._drawMansion(ctx, t);
 
-    // 7. Front snowy ground & curved brick walkway
+    // 9. Front snowy yard & curved brick walkway
     for (let x = 0; x < SCENE_WIDTH; x += 1) {
       const gy = 256 + Math.round(Math.sin(x * 0.04) * 3);
       px(ctx, x, gy, 1, SCENE_HEIGHT - gy, '#C4D7EC');
       px(ctx, x, gy, 1, 3, '#EEF6FF');
       px(ctx, x, gy + 3, 1, 6, '#DCEAF8');
     }
-    // Lower foreground snow bank
     for (let x = 0; x < SCENE_WIDTH; x += 1) {
       const gy2 = 282 - Math.round(Math.cos(x * 0.035) * 5);
       px(ctx, x, gy2, 1, SCENE_HEIGHT - gy2, '#DCEAF7');
       px(ctx, x, gy2, 1, 3, '#F8FCFF');
     }
-    // Winding brick walkway leading up to the porch
-    for (let y = 253; y < 312; y += 1) {
-      const k = (y - 253) / 59;
+    for (let y = 253; y < 314; y += 1) {
+      const k = (y - 253) / 61;
       const halfW = Math.round(7 + k * 11);
       const centerX = 90 + Math.round(Math.sin(k * 2.2) * 3);
       px(ctx, centerX - halfW, y, halfW * 2, 1, y % 4 === 0 ? '#6E2623' : '#8C3832');
-      // Snow edges hugging walkway
       px(ctx, centerX - halfW - 1, y, 2, 1, '#F2F8FF');
       px(ctx, centerX + halfW - 1, y, 2, 1, '#F2F8FF');
     }
 
-    // Two brick lamp posts with glowing golden lanterns (right post has red bow!)
+    // Two brick lamp posts (right post with signature red ribbon bow!)
     const lampXs = [74, 108];
     for (let i = 0; i < lampXs.length; i += 1) {
       const lx = lampXs[i];
       px(ctx, lx - 2, 250, 5, 16, '#6E2421');
       px(ctx, lx - 1, 250, 2, 16, '#96322D');
-      px(ctx, lx - 3, 249, 7, 2, '#E8F2FC'); // snow cap
-      // Warm lantern glow
+      px(ctx, lx - 3, 249, 7, 2, '#E8F2FC');
       const glowPulse = Math.sin(t * 2.5 + i) > 0 ? '#FFF2A6' : '#FCE078';
       px(ctx, lx - 2, 243, 5, 6, '#3B2218');
       px(ctx, lx - 1, 244, 3, 4, glowPulse);
       px(ctx, lx - 3, 243, 7, 1, '#E6F0FA');
-      // Halo pixels
       px(ctx, lx - 3, 245, 1, 2, 'rgba(252,224,120,0.45)');
       px(ctx, lx + 3, 245, 1, 2, 'rgba(252,224,120,0.45)');
       px(ctx, lx, 241, 1, 1, 'rgba(252,224,120,0.45)');
-      // Red ribbon bow on right lamp post (Home Alone signature!)
       if (i === 1) {
         px(ctx, lx - 2, 255, 5, 2, '#D93829');
         px(ctx, lx - 1, 257, 1, 3, '#D93829');
@@ -285,20 +324,236 @@ export class PixelFinaleScene {
       }
     }
 
-    // 8. Foreground decorated Pixel Christmas Tree (left side) + wrapped gifts
-    this._drawDecoratedTree(ctx, 34, 294, t);
-    // Right foreground snowy evergreen frame
-    drawPineTree(ctx, 160, 298, 66, '#0D2922', '#174234', '#E8F2FC');
+    // 10. Foreground decorated Pixel Christmas Tree + joyful characters!
+    this._drawDecoratedTree(ctx, 26, 294, t);
+    this._drawSnowman(ctx, 56, 294, t);
+    this._drawJoyfulReindeer(ctx, 126, 292, t);
+    this._drawGingerbread(ctx, 146, 298, t);
+    drawPineTree(ctx, 164, 298, 60, '#0D2922', '#174234', '#E8F2FC');
 
-    // 9. Top pine garland & twinkling fairy lights (kept safe below notch area)
+    // Subtle festive ground sparkles
+    const glints = [[44, 286], [70, 304], [116, 306], [138, 284]];
+    for (let i = 0; i < glints.length; i += 1) {
+      if (Math.sin(t * 4.2 + i * 2.1) > 0.45) {
+        const [gx, gy] = glints[i];
+        px(ctx, gx, gy, 1, 1, '#FFFBEB');
+        px(ctx, gx - 1, gy, 1, 1, '#FCE078');
+        px(ctx, gx + 1, gy, 1, 1, '#FCE078');
+        px(ctx, gx, gy - 1, 1, 1, '#FCE078');
+        px(ctx, gx, gy + 1, 1, 1, '#FCE078');
+      }
+    }
+
+    // 11. Top pine garland & twinkling fairy lights
     this._drawTopGarland(ctx, t);
 
-    // 10. Multi-layer pixel snowfall
+    // 12. Multi-layer pixel snowfall
     for (let i = 0; i < this.flakes.length; i += 1) {
       const f = this.flakes[i];
       ctx.fillStyle = `rgba(244, 250, 255, ${f.alpha.toFixed(2)})`;
       ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
     }
+  }
+
+  _drawAurora(ctx, t) {
+    // Two undulating pixel Northern Lights ribbons with vertical dither streaks
+    for (let x = 0; x < SCENE_WIDTH; x += 2) {
+      // Back ribbon: violet-cyan shimmer (higher sky)
+      const y1 =
+        68 +
+        Math.round(Math.sin(x * 0.042 + t * 0.85) * 11) +
+        Math.round(Math.cos(x * 0.088 - t * 0.55) * 5);
+      const h1 = 22 + Math.round(Math.sin(x * 0.065 + t * 1.1) * 7);
+      for (let dy = 0; dy < h1; dy += 2) {
+        const k = dy / h1;
+        const flicker = ((x + dy + Math.floor(t * 6)) & 3) !== 0;
+        if (!flicker) continue;
+        let col;
+        if (k < 0.28) col = 'rgba(167, 139, 250, 0.22)'; // soft violet top
+        else if (k < 0.65) col = 'rgba(34, 211, 238, 0.26)'; // icy cyan mid
+        else col = 'rgba(52, 211, 153, 0.30)'; // glowing emerald edge
+        px(ctx, x, y1 - dy, 2, 2, col);
+      }
+
+      // Front ribbon: vivid emerald-mint curtain sweeping gracefully above the mansion
+      const y2 =
+        162 +
+        Math.round(Math.sin(x * 0.052 - t * 0.72 + 1.2) * 12) +
+        Math.round(Math.cos(x * 0.095 + t * 0.45) * 4);
+      const h2 = 26 + Math.round(Math.cos(x * 0.075 - t * 0.95) * 8);
+      for (let dy = 0; dy < h2; dy += 2) {
+        const k = dy / h2;
+        if (k > 0.72 && ((x + dy) % 4 === 0)) continue;
+        let col;
+        if (k < 0.2) col = 'rgba(110, 231, 183, 0.36)'; // bright mint bottom edge
+        else if (k < 0.55) col = 'rgba(52, 211, 153, 0.26)'; // emerald body
+        else col = 'rgba(34, 211, 238, 0.16)'; // soft cyan fade
+        px(ctx, x, y2 - dy, 2, 2, col);
+      }
+    }
+  }
+
+  _drawSantaSleigh(ctx, t) {
+    const span = SCENE_WIDTH + 90;
+    const x = Math.round(((t * 17) % span) - 46);
+    const y = 38 + Math.round(Math.sin(t * 1.9) * 3);
+    const stride = Math.floor(t * 6) % 2 === 0;
+
+    // Trailing golden pixel dust behind sleigh
+    for (let i = 1; i <= 7; i += 1) {
+      const tx = x - i * 4;
+      const ty = y + 6 + Math.round(Math.sin(t * 5 + i * 1.2) * 2);
+      if (tx >= 0 && tx < SCENE_WIDTH) {
+        const alpha = (1 - i / 8) * 0.7;
+        px(ctx, tx, ty, i < 3 ? 2 : 1, i < 3 ? 2 : 1, `rgba(252,224,120,${alpha.toFixed(2)})`);
+      }
+    }
+
+    // Sleigh runners & body
+    px(ctx, x, y + 7, 14, 1, '#FCE078');
+    px(ctx, x + 13, y + 5, 2, 2, '#FCE078');
+    px(ctx, x + 2, y + 3, 10, 4, '#D93829');
+    px(ctx, x + 1, y + 2, 3, 3, '#A82C2C');
+    // Gift sack
+    px(ctx, x + 2, y, 4, 3, '#92400E');
+    // Santa silhouette (red suit, white beard & hat trim)
+    px(ctx, x + 7, y + 1, 3, 3, '#D93829');
+    px(ctx, x + 8, y - 1, 2, 2, '#FDE2C4');
+    px(ctx, x + 8, y - 2, 3, 1, '#FFFFFF');
+    px(ctx, x + 7, y - 3, 2, 2, '#D93829');
+    px(ctx, x + 6, y - 3, 1, 1, '#FFFFFF');
+    px(ctx, x + 9, y, 2, 1, '#FFFFFF'); // beard
+
+    // Golden reins
+    px(ctx, x + 12, y + 3, 16, 1, 'rgba(252,224,120,0.85)');
+
+    // Two leaping pixel reindeer
+    const deerOffsets = [18, 29];
+    for (let i = 0; i < deerOffsets.length; i += 1) {
+      const dx = x + deerOffsets[i];
+      const dy = y + 2 + (i === 1 ? -1 : 0);
+      // Body & neck
+      px(ctx, dx, dy + 1, 6, 3, '#8C542B');
+      px(ctx, dx + 5, dy - 1, 2, 3, '#9A5D32');
+      px(ctx, dx + 6, dy - 1, 2, 1, '#9A5D32');
+      // Antlers
+      px(ctx, dx + 5, dy - 3, 1, 2, '#D6B08C');
+      px(ctx, dx + 6, dy - 4, 1, 1, '#D6B08C');
+      // Legs (2-frame stride)
+      if (stride) {
+        px(ctx, dx, dy + 4, 1, 2, '#5C3317');
+        px(ctx, dx + 5, dy + 4, 1, 2, '#5C3317');
+      } else {
+        px(ctx, dx + 1, dy + 4, 1, 2, '#5C3317');
+        px(ctx, dx + 4, dy + 4, 1, 2, '#5C3317');
+      }
+      // Lead reindeer Rudolph glowing red nose!
+      if (i === 1) {
+        px(ctx, dx + 8, dy - 1, 1, 1, '#FF4D4D');
+        px(ctx, dx + 9, dy - 1, 1, 1, 'rgba(255,77,77,0.45)');
+      }
+    }
+  }
+
+  _drawSnowman(ctx, cx, baseY, t) {
+    const hop = Math.round(Math.max(0, Math.sin(t * 4.2)) * 2);
+    const wave = Math.sin(t * 5.2) > 0;
+    const by = baseY - hop;
+
+    // Ground shadow
+    px(ctx, cx - 7, baseY - 1, 14, 2, 'rgba(130,158,194,0.45)');
+
+    // Lower body
+    drawPixelCircle(ctx, cx, by - 6, 6, '#F4F9FF');
+    px(ctx, cx - 5, by - 5, 2, 4, '#CFE2F5');
+    // Torso
+    drawPixelCircle(ctx, cx, by - 14, 4, '#F4F9FF');
+    // Coal buttons
+    px(ctx, cx, by - 15, 1, 1, '#1C1917');
+    px(ctx, cx, by - 12, 1, 1, '#1C1917');
+    // Red fluttering scarf
+    px(ctx, cx - 4, by - 18, 9, 2, '#D93829');
+    px(ctx, cx + 3, by - 16, 2, 4, '#D93829');
+    if (wave) px(ctx, cx + 5, by - 15, 2, 2, '#B91C1C');
+
+    // Head
+    drawPixelCircle(ctx, cx, by - 21, 4, '#FFFFFF');
+    // Eyes & carrot nose
+    px(ctx, cx - 2, by - 22, 1, 1, '#1C1917');
+    px(ctx, cx + 1, by - 22, 1, 1, '#1C1917');
+    px(ctx, cx, by - 20, 3, 1, '#FB923C');
+    // Black top hat with red ribbon
+    px(ctx, cx - 5, by - 25, 10, 1, '#1C1917');
+    px(ctx, cx - 3, by - 30, 6, 5, '#1C1917');
+    px(ctx, cx - 3, by - 26, 6, 1, '#D93829');
+
+    // Waving stick arms
+    if (wave) {
+      px(ctx, cx - 8, by - 17, 4, 1, '#5C3317');
+      px(ctx, cx - 9, by - 19, 2, 2, '#5C3317');
+      px(ctx, cx + 4, by - 16, 4, 1, '#5C3317');
+      px(ctx, cx + 8, by - 18, 2, 2, '#5C3317');
+    } else {
+      px(ctx, cx - 8, by - 14, 4, 1, '#5C3317');
+      px(ctx, cx - 9, by - 13, 2, 1, '#5C3317');
+      px(ctx, cx + 4, by - 14, 4, 1, '#5C3317');
+      px(ctx, cx + 8, by - 15, 2, 1, '#5C3317');
+    }
+  }
+
+  _drawJoyfulReindeer(ctx, cx, baseY, t) {
+    const hop = Math.round(Math.abs(Math.sin(t * 3.8 + 0.8)) * 3);
+    const by = baseY - hop;
+
+    // Ground shadow
+    px(ctx, cx - 6, baseY - 1, 12, 2, 'rgba(130,158,194,0.45)');
+
+    // Legs
+    px(ctx, cx - 4, by - 4, 2, 4, '#5C3317');
+    px(ctx, cx + 2, by - 4, 2, 4, '#5C3317');
+    // Body
+    px(ctx, cx - 5, by - 10, 10, 6, '#8C542B');
+    px(ctx, cx - 4, by - 9, 6, 4, '#A6673A');
+    // Fluffy white tail
+    px(ctx, cx + 5, by - 10, 2, 2, '#F4F9FF');
+    // Red festive scarf
+    px(ctx, cx - 5, by - 11, 5, 2, '#D93829');
+    px(ctx, cx - 6, by - 9, 2, 3, '#D93829');
+    // Head (facing left toward mansion & snowman!)
+    px(ctx, cx - 8, by - 17, 6, 6, '#9A5D32');
+    px(ctx, cx - 9, by - 15, 2, 3, '#9A5D32');
+    // Cute eye & glowing red nose
+    px(ctx, cx - 6, by - 15, 1, 1, '#1C1917');
+    px(ctx, cx - 10, by - 14, 2, 2, '#EF4444');
+    // Little pixel antlers
+    px(ctx, cx - 6, by - 21, 1, 4, '#5C3317');
+    px(ctx, cx - 7, by - 20, 1, 1, '#5C3317');
+    px(ctx, cx - 3, by - 21, 1, 4, '#5C3317');
+    px(ctx, cx - 2, by - 20, 1, 1, '#5C3317');
+  }
+
+  _drawGingerbread(ctx, cx, baseY, t) {
+    const hop = Math.round(Math.abs(Math.sin(t * 4.8 + 1.9)) * 3);
+    const by = baseY - hop;
+
+    // Legs
+    px(ctx, cx - 3, by - 4, 2, 4, '#9E5B24');
+    px(ctx, cx + 1, by - 4, 2, 4, '#9E5B24');
+    // Body
+    px(ctx, cx - 4, by - 11, 8, 7, '#B86C25');
+    // Happy arms waving up
+    px(ctx, cx - 6, by - 12, 2, 4, '#B86C25');
+    px(ctx, cx + 4, by - 12, 2, 4, '#B86C25');
+    // Icing buttons & smile
+    px(ctx, cx, by - 9, 1, 1, '#D93829');
+    px(ctx, cx, by - 6, 1, 1, '#4ADE80');
+    // Head
+    drawPixelCircle(ctx, cx, by - 14, 3, '#B86C25');
+    px(ctx, cx - 1, by - 15, 1, 1, '#FFFFFF');
+    px(ctx, cx + 1, by - 15, 1, 1, '#FFFFFF');
+    px(ctx, cx - 1, by - 13, 3, 1, '#FFFFFF');
+    // Tiny green bow tie
+    px(ctx, cx - 2, by - 11, 5, 1, '#22C55E');
   }
 
   _drawMansion(ctx, t) {
@@ -314,12 +569,11 @@ export class PixelFinaleScene {
       px(ctx, cx, my - 26, 8, 16, '#6E1E20');
       px(ctx, cx + 1, my - 26, 3, 16, '#8F2928');
       px(ctx, cx - 1, my - 27, 10, 2, '#EAF4FF');
-      // Soft rising smoke puffs
       for (let s = 0; s < this.smoke.length; s += 1) {
         const age = (this.smoke[s].age + i * 0.45) % 1;
         const sy = my - 30 - Math.round(age * 24);
         const sx = cx + 2 + Math.round(Math.sin(age * 5 + i) * 3) + Math.round(age * 5);
-        const alpha = (1 - age) * 0.5;
+        const alpha = (1 - age) * 0.45;
         const size = age > 0.5 ? 4 : 3;
         px(ctx, sx, sy, size, Math.max(2, size - 1), `rgba(210,224,242,${alpha.toFixed(2)})`);
       }
@@ -330,12 +584,10 @@ export class PixelFinaleScene {
       const indent = Math.max(0, 14 - Math.round(row * 0.9));
       const ry = my - 17 + row;
       px(ctx, mx - 3 + indent, ry, mw + 6 - indent * 2, 1, row % 3 === 0 ? '#2C3B5C' : '#1E2942');
-      // Snow cap stripes on roof
       if (row <= 4 || (row % 5 === 1 && row < 15)) {
         px(ctx, mx - 2 + indent, ry, mw + 4 - indent * 2, 1, row <= 2 ? '#F4F9FF' : '#CFE0F4');
       }
     }
-    // Roof eave snow trim
     px(ctx, mx - 4, my, mw + 8, 2, '#F4F9FF');
     px(ctx, mx - 4, my + 2, mw + 8, 1, '#B9CFE8');
 
@@ -347,18 +599,16 @@ export class PixelFinaleScene {
         px(ctx, bx, by, 4, 2, (bx + by) % 5 === 0 ? '#A42E2A' : '#8F2623');
       }
     }
-
-    // Side gables / trim corners
     px(ctx, mx, my + 3, 2, mh - 3, '#DCE9F6');
     px(ctx, mx + mw - 2, my + 3, 2, mh - 3, '#DCE9F6');
 
-    // Dormer window in center of roof
+    // Dormer window
     px(ctx, mx + 36, my - 13, 16, 12, '#A42E2A');
     px(ctx, mx + 35, my - 14, 18, 2, '#F4F9FF');
     px(ctx, mx + 40, my - 10, 8, 7, '#FCE078');
     px(ctx, mx + 43, my - 10, 2, 7, '#704328');
 
-    // Glowing symmetrical windows (2 floors)
+    // Symmetrical warm windows
     const winXs = [mx + 10, mx + 24, mx + 56, mx + 70];
     const winYs = [my + 9, my + 29];
     for (let r = 0; r < winYs.length; r += 1) {
@@ -366,67 +616,56 @@ export class PixelFinaleScene {
         const wx = winXs[c];
         const wy = winYs[r];
         const warm = Math.sin(t * 2.1 + r * 2 + c * 1.3) > -0.3;
-        px(ctx, wx - 1, wy - 1, 10, 13, '#F2F6FA'); // white Georgian frame
+        px(ctx, wx - 1, wy - 1, 10, 13, '#F2F6FA');
         px(ctx, wx, wy, 8, 11, warm ? '#FCE078' : '#E8A838');
         px(ctx, wx, wy, 8, 2, '#FFF6C8');
-        // Mullions
         px(ctx, wx + 3, wy, 2, 11, '#8C542B');
         px(ctx, wx, wy + 5, 8, 1, '#8C542B');
-        // Snow sill
         px(ctx, wx - 1, wy + 11, 10, 2, '#E8F2FC');
       }
     }
 
-    // Central white columned porch & doorway
+    // White columned porch & wreath door
     const px0 = mx + 35;
-    px(ctx, px0 - 2, my + 22, 22, 3, '#F4F9FF'); // porch roof snow
+    px(ctx, px0 - 2, my + 22, 22, 3, '#F4F9FF');
     px(ctx, px0 - 1, my + 25, 20, 25, '#E2ECF6');
-    px(ctx, px0 + 2, my + 28, 14, 22, '#5D231C'); // dark wood door
+    px(ctx, px0 + 2, my + 28, 14, 22, '#5D231C');
     px(ctx, px0 + 4, my + 31, 10, 18, '#7A2F24');
-    // Glowing sidelights
     px(ctx, px0, my + 32, 2, 14, '#FCE078');
     px(ctx, px0 + 16, my + 32, 2, 14, '#FCE078');
-    // Christmas wreath on front door
     px(ctx, px0 + 7, my + 34, 4, 4, '#235C42');
     px(ctx, px0 + 8, my + 35, 2, 2, '#7A2F24');
     px(ctx, px0 + 8, my + 33, 2, 1, '#D93829');
-    // White porch columns
     px(ctx, px0 - 2, my + 25, 2, 25, '#FFFFFF');
     px(ctx, px0 + 18, my + 25, 2, 25, '#FFFFFF');
-    // Foundation snow steps
     px(ctx, px0 - 3, my + 50, 24, 3, '#DCE9F6');
     px(ctx, px0 - 4, my + 53, 26, 2, '#F4F9FF');
   }
 
   _drawDecoratedTree(ctx, cx, baseY, t) {
     // Wrapped gifts underneath
-    px(ctx, cx - 16, baseY - 6, 8, 6, '#D93829');
-    px(ctx, cx - 13, baseY - 6, 2, 6, '#FCE078');
-    px(ctx, cx - 16, baseY - 4, 8, 1, '#FCE078');
+    px(ctx, cx - 14, baseY - 6, 8, 6, '#D93829');
+    px(ctx, cx - 11, baseY - 6, 2, 6, '#FCE078');
+    px(ctx, cx - 14, baseY - 4, 8, 1, '#FCE078');
 
     px(ctx, cx + 6, baseY - 8, 10, 8, '#235C42');
     px(ctx, cx + 10, baseY - 8, 2, 8, '#D93829');
     px(ctx, cx + 6, baseY - 5, 10, 1, '#D93829');
 
-    px(ctx, cx - 5, baseY - 5, 9, 5, '#334E78');
-    px(ctx, cx - 1, baseY - 5, 2, 5, '#F2F6FA');
+    drawPineTree(ctx, cx, baseY, 66, '#0E3325', '#1C573E', '#E8F3FF');
 
-    // Tall lush pixel Christmas tree
-    drawPineTree(ctx, cx, baseY, 68, '#0E3325', '#1C573E', '#E8F3FF');
-
-    // Glowing golden pixel star topper
-    const starY = baseY - 73;
+    // Golden star topper
+    const starY = baseY - 71;
     const starBright = Math.sin(t * 3.2) > 0 ? '#FFF7C2' : '#FCE078';
     px(ctx, cx, starY - 2, 1, 7, starBright);
     px(ctx, cx - 3, starY + 1, 7, 1, starBright);
     px(ctx, cx - 1, starY, 3, 3, '#FFFFFF');
 
-    // Twinkling ornaments & fairy lights on tree
     const ornaments = [
-      [cx - 3, baseY - 54], [cx + 4, baseY - 48], [cx - 7, baseY - 40],
-      [cx + 1, baseY - 38], [cx + 9, baseY - 34], [cx - 10, baseY - 26],
-      [cx - 2, baseY - 24], [cx + 7, baseY - 22], [cx + 12, baseY - 14],
-      [cx - 13, baseY - 13], [cx - 5, baseY - 12], [cx + 3, baseY - 10],
+      [cx - 3, baseY - 52], [cx + 4, baseY - 46], [cx - 7, baseY - 38],
+      [cx + 1, baseY - 36], [cx + 9, baseY - 32], [cx - 10, baseY - 24],
+      [cx - 2, baseY - 22], [cx + 7, baseY - 20], [cx + 11, baseY - 12],
+      [cx - 12, baseY - 12], [cx - 5, baseY - 11], [cx + 3, baseY - 9],
     ];
     for (let i = 0; i < ornaments.length; i += 1) {
       const [ox, oy] = ornaments[i];
@@ -440,7 +679,6 @@ export class PixelFinaleScene {
   }
 
   _drawTopGarland(ctx, t) {
-    // Scalloped dark pine garland draped across the top edge (safe below notch)
     for (let x = 0; x < SCENE_WIDTH; x += 1) {
       const wave = Math.sin((x / SCENE_WIDTH) * Math.PI * 3);
       const gy = 14 + Math.round(Math.abs(wave) * 9);
@@ -449,7 +687,6 @@ export class PixelFinaleScene {
       if (x % 7 === 0) px(ctx, x, gy - 3, 2, 1, '#CFE2F5');
     }
 
-    // Alternating glowing fairy light bulbs
     const step = 12;
     const phaseIdx = Math.floor(t * 2.2);
     for (let x = 6, idx = 0; x < SCENE_WIDTH - 4; x += step, idx += 1) {
@@ -457,7 +694,6 @@ export class PixelFinaleScene {
       const gy = 18 + Math.round(Math.abs(wave) * 9);
       const col = BULB_COLORS[(idx + phaseIdx) % BULB_COLORS.length];
       px(ctx, x, gy - 1, 1, 2, '#1C1917');
-      // Soft halo
       px(ctx, x - 1, gy + 1, 4, 4, `${col}55`);
       px(ctx, x, gy + 1, 2, 2, col);
       px(ctx, x, gy + 1, 1, 1, '#FFFFFF');
@@ -466,8 +702,8 @@ export class PixelFinaleScene {
 }
 
 /**
- * Dense pixel snow curtain sweep that smoothly covers the ending video
- * and parts to reveal the Home Alone 2D pixel finale scene.
+ * Dense pixel snow curtain sweep that covers the ending video
+ * and parts to reveal the Aurora + Home Alone 2D pixel finale scene.
  */
 export class PixelSnowCurtain {
   constructor(canvas) {
@@ -479,21 +715,32 @@ export class PixelSnowCurtain {
     this.rafId = null;
   }
 
+  cancel() {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+    this.canvas.hidden = true;
+  }
+
   play({ onMidpoint, onComplete } = {}) {
+    claimOverlayCanvas();
+    activeOverlayCancel = () => this.cancel();
+
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reducedMotion) {
+      activeOverlayCancel = null;
       if (typeof onMidpoint === 'function') onMidpoint();
       if (typeof onComplete === 'function') onComplete();
       return;
     }
 
-    if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
     this.canvas.hidden = false;
-
     const flakes = createFlakes(260, SCENE_WIDTH, SCENE_HEIGHT, 2026);
     const totalMs = 1550;
     const midpointMs = 680;
@@ -506,15 +753,10 @@ export class PixelSnowCurtain {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
 
-      // Peak snow density around midpoint (bell curve)
       const density = p < 0.45 ? p / 0.45 : Math.max(0, (1 - p) / 0.55);
-
       if (density > 0.02) {
-        // Frosty veil peaking smoothly over the cut point
         ctx.fillStyle = `rgba(220, 236, 252, ${(Math.pow(density, 1.35) * 0.88).toFixed(3)})`;
         ctx.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
-
-        // Cascading square pixel snow particles
         for (let i = 0; i < flakes.length; i += 1) {
           const f = flakes[i];
           const fy = ((f.y + elapsed * (f.vy * 0.0085)) % (SCENE_HEIGHT + 10)) - 5;
@@ -534,6 +776,7 @@ export class PixelSnowCurtain {
         this.rafId = window.requestAnimationFrame(frame);
       } else {
         this.rafId = null;
+        activeOverlayCancel = null;
         ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
         this.canvas.hidden = true;
         if (typeof onComplete === 'function') onComplete();
@@ -541,5 +784,184 @@ export class PixelSnowCurtain {
     };
 
     this.rafId = window.requestAnimationFrame(frame);
+  }
+}
+
+/**
+ * Multi-burst 2D Pixel Art Fireworks Explosion triggered when tapping the envelope.
+ */
+export class PixelFireworksBurst {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.canvas.width = SCENE_WIDTH;
+    this.canvas.height = SCENE_HEIGHT;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+    this.rafId = null;
+  }
+
+  cancel() {
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+    this.canvas.hidden = true;
+  }
+
+  burst({ onReveal, onComplete } = {}) {
+    claimOverlayCanvas();
+    activeOverlayCancel = () => this.cancel();
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    this.canvas.hidden = false;
+    const waves = reducedMotion
+      ? [{ delay: 0, fired: false, x: 90, y: 120, count: 48, seed: 1225 }]
+      : [
+          { delay: 0, fired: false, x: 90, y: 120, count: 72, seed: 1225 },
+          { delay: 180, fired: false, x: 46, y: 92, count: 44, seed: 1990 },
+          { delay: 320, fired: false, x: 134, y: 98, count: 44, seed: 2026 },
+        ];
+    const particles = [];
+    let revealFired = false;
+    const revealMs = reducedMotion ? 360 : 420;
+    const totalMs = reducedMotion ? 1150 : 1750;
+    const startTime = performance.now();
+    let lastTime = startTime;
+
+    const frame = (now) => {
+      const elapsed = now - startTime;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      for (let i = 0; i < waves.length; i += 1) {
+        if (!waves[i].fired && elapsed >= waves[i].delay) {
+          waves[i].fired = true;
+          particles.push(
+            ...createFireworkParticles(waves[i].x, waves[i].y, waves[i].count, waves[i].seed),
+          );
+        }
+      }
+
+      if (!revealFired && elapsed >= revealMs) {
+        revealFired = true;
+        if (typeof onReveal === 'function') onReveal();
+      }
+
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+
+      // Brief warm central flash on initial pop (skipped under reduced motion)
+      if (!reducedMotion && elapsed < 160) {
+        const flashAlpha = (1 - elapsed / 160) * 0.5;
+        ctx.fillStyle = `rgba(255, 244, 198, ${flashAlpha.toFixed(2)})`;
+        ctx.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const pt = particles[i];
+        pt.life += dt;
+        if (pt.life >= pt.maxLife) {
+          particles.splice(i, 1);
+          continue;
+        }
+        pt.prevX = pt.x;
+        pt.prevY = pt.y;
+        pt.vx *= 0.965;
+        pt.vy = pt.vy * 0.965 + 78 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+
+        const lifeLeft = 1 - pt.life / pt.maxLife;
+        const blink = lifeLeft < 0.35 && Math.floor(pt.life * 22) % 2 === 0;
+        if (blink) continue;
+
+        ctx.globalAlpha = Math.max(0.15, lifeLeft);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(Math.round(pt.prevX), Math.round(pt.prevY), 1, 1);
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+
+      if (elapsed < totalMs || particles.length > 0) {
+        this.rafId = window.requestAnimationFrame(frame);
+      } else {
+        this.rafId = null;
+        activeOverlayCancel = null;
+        ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+        this.canvas.hidden = true;
+        if (typeof onComplete === 'function') onComplete();
+      }
+    };
+
+    this.rafId = window.requestAnimationFrame(frame);
+  }
+}
+
+/**
+ * Subtle synthesized 8-bit firework pop + festive chime via Web Audio API.
+ * Safe no-op when muted, unsupported, or under prefers-reduced-motion.
+ */
+export function playFireworkChime(muted = false) {
+  if (muted) return;
+  if (
+    typeof window === 'undefined' ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  ) {
+    return;
+  }
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    // Gentle filtered pop burst
+    const len = Math.floor(ctx.sampleRate * 0.16);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, now);
+    const popGain = ctx.createGain();
+    popGain.gain.setValueAtTime(0.18, now);
+    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    noise.connect(filter);
+    filter.connect(popGain);
+    popGain.connect(ctx.destination);
+    noise.start(now);
+
+    // Cheerful 8-bit chime arpeggio: C5 -> E5 -> G5 -> C6
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + 0.08 + idx * 0.08;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.45);
+    });
+
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 1100);
+  } catch {
+    // Audio playback failure must never block visual fireworks / card reveal
   }
 }

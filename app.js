@@ -1,6 +1,11 @@
-import { SETTINGS } from './settings.js';
+import { SETTINGS, VIDEO_LYRICS, getActiveLyric } from './settings.js';
 import { PixelVideoRenderer } from './pixel-shader.js';
-import { PixelFinaleScene, PixelSnowCurtain } from './pixel-scene.js';
+import {
+  PixelFinaleScene,
+  PixelSnowCurtain,
+  PixelFireworksBurst,
+  playFireworkChime,
+} from './pixel-scene.js';
 
 const videoLayer = document.getElementById('videoLayer');
 const video = document.getElementById('sourceVideo');
@@ -12,6 +17,9 @@ const playerHud = document.getElementById('playerHud');
 const muteBtn = document.getElementById('muteBtn');
 const iconVolOn = document.getElementById('iconVolOn');
 const iconVolOff = document.getElementById('iconVolOff');
+const lyricsOverlay = document.getElementById('lyricsOverlay');
+const lyricEn = document.getElementById('lyricEn');
+const lyricVi = document.getElementById('lyricVi');
 const tapControls = document.getElementById('tapControls');
 const playPauseBtn = document.getElementById('playPauseBtn');
 const iconPlay = document.getElementById('iconPlay');
@@ -22,6 +30,7 @@ const finaleLayer = document.getElementById('finaleLayer');
 const finaleCanvas = document.getElementById('finaleCanvas');
 const snowCurtainCanvas = document.getElementById('snowCurtainCanvas');
 const pixelEnvelopeStage = document.getElementById('pixelEnvelopeStage');
+const envelopeTrigger = document.getElementById('envelopeTrigger');
 const openEnvelopeBtn = document.getElementById('openEnvelopeBtn');
 const replayFromEnvelopeBtn = document.getElementById('replayFromEnvelopeBtn');
 
@@ -31,7 +40,10 @@ const replayFilmBtn = document.getElementById('replayFilmBtn');
 const statusNotice = document.getElementById('statusNotice');
 
 let isInFinale = false;
+let isExploding = false;
 let tapHideTimer = null;
+let wobbleTimer = null;
+let lastLyricKey = '';
 
 function showNotice(msg) {
   statusNotice.textContent = msg;
@@ -65,6 +77,7 @@ const renderer = new PixelVideoRenderer(pixelCanvas, video, {
 
 const finaleScene = new PixelFinaleScene(finaleCanvas);
 const snowCurtain = new PixelSnowCurtain(snowCurtainCanvas);
+const fireworks = new PixelFireworksBurst(snowCurtainCanvas);
 
 // SVGElement has no IDL .hidden property — always use toggleAttribute('hidden', ...)
 function syncPlayUI() {
@@ -82,10 +95,41 @@ function syncMuteUI() {
   muteBtn.setAttribute('aria-label', muted ? 'Bật tiếng' : 'Tắt tiếng');
 }
 
+function syncLyricsUI() {
+  if (!SETTINGS.showLyrics || isInFinale || !introOverlay.hidden) {
+    lyricsOverlay.hidden = true;
+    lastLyricKey = '';
+    return;
+  }
+  const cue = getActiveLyric(video.currentTime, VIDEO_LYRICS);
+  if (!cue) {
+    lyricsOverlay.hidden = true;
+    lastLyricKey = '';
+    return;
+  }
+  const key = `${cue.start}`;
+  if (key !== lastLyricKey) {
+    lastLyricKey = key;
+    lyricEn.textContent = cue.en;
+    lyricVi.textContent = cue.vi;
+    lyricsOverlay.hidden = false;
+    lyricsOverlay.classList.remove('is-swapping');
+    void lyricsOverlay.offsetWidth;
+    lyricsOverlay.classList.add('is-swapping');
+  }
+}
+
 function clearTapTimer() {
   if (tapHideTimer !== null) {
     window.clearTimeout(tapHideTimer);
     tapHideTimer = null;
+  }
+}
+
+function clearWobbleTimer() {
+  if (wobbleTimer !== null) {
+    window.clearTimeout(wobbleTimer);
+    wobbleTimer = null;
   }
 }
 
@@ -102,6 +146,7 @@ function showTapControlsTemporarily() {
 
 async function startGift() {
   isInFinale = false;
+  isExploding = false;
   introOverlay.hidden = true;
   playerHud.hidden = false;
   tapControls.hidden = true;
@@ -120,19 +165,24 @@ async function startGift() {
     }
   }
   syncPlayUI();
+  syncLyricsUI();
 }
 
 function enterFinale() {
   if (isInFinale) return;
   isInFinale = true;
+  isExploding = false;
   clearTapTimer();
+  clearWobbleTimer();
   video.pause();
   playerHud.hidden = true;
   tapControls.hidden = true;
+  lyricsOverlay.hidden = true;
   introOverlay.hidden = true;
   cardLetter.hidden = true;
+  cardLetter.classList.remove('is-revealing');
   pixelEnvelopeStage.hidden = true;
-  pixelEnvelopeStage.classList.remove('is-descending');
+  pixelEnvelopeStage.classList.remove('is-descending', 'is-wobbling', 'is-exploding');
 
   snowCurtain.play({
     onMidpoint() {
@@ -143,29 +193,68 @@ function enterFinale() {
     },
     onComplete() {
       pixelEnvelopeStage.hidden = false;
-      // Trigger CSS descent animation cleanly
       void pixelEnvelopeStage.offsetWidth;
       pixelEnvelopeStage.classList.add('is-descending');
+      // Begin playful wobble once the descent settles
+      wobbleTimer = window.setTimeout(() => {
+        if (isInFinale && !pixelEnvelopeStage.hidden && !isExploding) {
+          pixelEnvelopeStage.classList.add('is-wobbling');
+        }
+      }, 1320);
+    },
+  });
+}
+
+function openEnvelopeWithFireworks() {
+  if (isExploding || !cardLetter.hidden) return;
+  isExploding = true;
+  clearWobbleTimer();
+  pixelEnvelopeStage.classList.remove('is-wobbling');
+  pixelEnvelopeStage.classList.add('is-exploding');
+  playFireworkChime(video.muted);
+
+  window.setTimeout(() => {
+    pixelEnvelopeStage.hidden = true;
+    pixelEnvelopeStage.classList.remove('is-exploding');
+  }, 160);
+
+  fireworks.burst({
+    onReveal() {
+      cardLetter.hidden = false;
+      cardLetter.classList.remove('is-revealing');
+      void cardLetter.offsetWidth;
+      cardLetter.classList.add('is-revealing');
+      cardLetter.focus();
+    },
+    onComplete() {
+      isExploding = false;
     },
   });
 }
 
 function replayFilm() {
   isInFinale = false;
+  isExploding = false;
   clearTapTimer();
+  clearWobbleTimer();
+  snowCurtain.cancel();
+  fireworks.cancel();
   finaleScene.stop();
   finaleLayer.hidden = true;
   cardLetter.hidden = true;
+  cardLetter.classList.remove('is-revealing');
   pixelEnvelopeStage.hidden = true;
-  pixelEnvelopeStage.classList.remove('is-descending');
+  pixelEnvelopeStage.classList.remove('is-descending', 'is-wobbling', 'is-exploding');
   videoLayer.hidden = false;
   playerHud.hidden = false;
   tapControls.hidden = true;
   video.currentTime = 0;
+  lastLyricKey = '';
   renderer.start();
   renderer.renderNow();
   video.play().catch(() => {});
   syncPlayUI();
+  syncLyricsUI();
 }
 
 /* ---------- Events ---------- */
@@ -176,9 +265,14 @@ video.addEventListener('loadeddata', () => {
   renderer.renderNow();
 });
 
-video.addEventListener('play', syncPlayUI);
+video.addEventListener('play', () => {
+  syncPlayUI();
+  syncLyricsUI();
+});
 video.addEventListener('pause', syncPlayUI);
 video.addEventListener('volumechange', syncMuteUI);
+video.addEventListener('timeupdate', syncLyricsUI);
+video.addEventListener('seeked', syncLyricsUI);
 video.addEventListener('ended', enterFinale);
 
 videoLayer.addEventListener('click', () => {
@@ -214,16 +308,18 @@ skipToCardBtn.addEventListener('click', (e) => {
   enterFinale();
 });
 
-openEnvelopeBtn.addEventListener('click', () => {
-  pixelEnvelopeStage.hidden = true;
-  cardLetter.hidden = false;
-  cardLetter.focus();
-});
+// Both the wobbling pixel envelope SVG itself and the button trigger fireworks + open!
+envelopeTrigger.addEventListener('click', openEnvelopeWithFireworks);
+openEnvelopeBtn.addEventListener('click', openEnvelopeWithFireworks);
 
 closeLetterBtn.addEventListener('click', () => {
+  isExploding = false;
   cardLetter.hidden = true;
+  cardLetter.classList.remove('is-revealing');
   pixelEnvelopeStage.hidden = false;
-  openEnvelopeBtn.focus();
+  pixelEnvelopeStage.classList.remove('is-descending', 'is-exploding');
+  pixelEnvelopeStage.classList.add('is-wobbling');
+  envelopeTrigger.focus();
 });
 
 replayFilmBtn.addEventListener('click', replayFilm);

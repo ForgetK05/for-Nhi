@@ -307,6 +307,59 @@ button:focus-visible,
   backdrop-filter: blur(6px);
 }
 
+/* Synced bilingual lyrics positioned cleanly above #tapControls */
+.lyrics-overlay {
+  pointer-events: none;
+  position: absolute;
+  left: calc(14px + env(safe-area-inset-left));
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 14px;
+  border: 1px solid rgba(252, 224, 120, 0.28);
+  border-radius: 8px;
+  background: rgba(6, 11, 24, 0.74);
+  backdrop-filter: blur(4px);
+  text-align: center;
+  animation: lyricFadeIn 220ms ease-out;
+}
+
+.lyrics-overlay.is-swapping {
+  animation: lyricFadeIn 220ms ease-out;
+}
+
+@keyframes lyricFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lyric-en {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #FFF7D6;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.lyric-vi {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #CFE2F6;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
 .tap-skip-btn {
   min-height: 44px;
   padding: 8px 14px;
@@ -337,18 +390,41 @@ button:focus-visible,
 .envelope-stage {
   position: relative;
   z-index: 2;
-  margin-top: min(12vh, 88px);
+  margin-top: min(9vh, 68px);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
   text-align: center;
+  transition: transform 180ms ease-in, opacity 180ms ease-in;
 }
 
 .envelope-stage.is-descending {
   animation:
-    envelopeDescend 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-    envelopeFloat 2.8s ease-in-out 1.35s infinite;
+    envelopeDescend 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.envelope-stage.is-wobbling .envelope-trigger {
+  animation: envelopeWobble 1.65s ease-in-out infinite;
+}
+
+.envelope-stage.is-exploding {
+  transform: scale(1.26);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.envelope-trigger {
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  transform-origin: center 70%;
+  transition: transform 150ms ease;
+}
+
+.envelope-trigger:hover {
+  transform: scale(1.06);
 }
 
 @keyframes envelopeDescend {
@@ -362,9 +438,13 @@ button:focus-visible,
   }
 }
 
-@keyframes envelopeFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+@keyframes envelopeWobble {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  18% { transform: rotate(-5deg) translateY(-4px); }
+  36% { transform: rotate(4.5deg) translateY(-2px); }
+  54% { transform: rotate(-3deg) translateY(-5px); }
+  72% { transform: rotate(2.5deg) translateY(-1px); }
+  88% { transform: rotate(0deg) translateY(0); }
 }
 
 .pixel-envelope-svg {
@@ -523,13 +603,42 @@ button:focus-visible,
   text-align: center;
 }
 
+/* Staggered cheerful text reveal after firework burst */
+.letter-paper.is-revealing .reveal-line {
+  opacity: 0;
+  animation: lineReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.letter-paper.is-revealing .card-to { animation-delay: 60ms; }
+.letter-paper.is-revealing .card-title { animation-delay: 200ms; }
+.letter-paper.is-revealing .card-body p:nth-child(1) { animation-delay: 360ms; }
+.letter-paper.is-revealing .card-body p:nth-child(2) { animation-delay: 540ms; }
+.letter-paper.is-revealing .card-body p:nth-child(3) { animation-delay: 720ms; }
+.letter-paper.is-revealing .letter-foot { animation-delay: 900ms; }
+
+@keyframes lineReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .pixel-gift-svg,
   .envelope-stage.is-descending,
+  .envelope-stage.is-wobbling .envelope-trigger,
+  .lyrics-overlay,
+  .lyrics-overlay.is-swapping,
   .sparkle,
-  .letter-paper {
+  .letter-paper,
+  .letter-paper.is-revealing .reveal-line {
     animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   * {

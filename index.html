@@ -84,6 +84,12 @@
           </svg>
         </button>
 
+        <!-- Lời bài hát song ngữ chạy khớp theo video -->
+        <div id="lyricsOverlay" class="lyrics-overlay" hidden aria-live="polite">
+          <p id="lyricEn" class="lyric-en"></p>
+          <p id="lyricVi" class="lyric-vi"></p>
+        </div>
+
         <div id="tapControls" class="tap-controls" hidden>
           <button id="playPauseBtn" class="hud-icon-btn" type="button" aria-label="Tạm dừng video">
             <svg id="iconPlay" class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" hidden>
@@ -106,9 +112,15 @@
       <section id="finaleLayer" class="finale-layer" hidden aria-label="Cảnh đêm Giáng sinh pixel art và thiệp chúc mừng">
         <canvas id="finaleCanvas" width="180" height="320" aria-hidden="true"></canvas>
 
-        <!-- Phong thư 2D Pixel Art từ từ hạ xuống giữa bầu trời đêm -->
+        <!-- Phong thư 2D Pixel Art từ từ hạ xuống & lắc lư vui nhộn giữa cực quang -->
         <div id="pixelEnvelopeStage" class="envelope-stage" hidden>
-          <svg class="pixel-envelope-svg" viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">
+          <button
+            id="envelopeTrigger"
+            class="envelope-trigger"
+            type="button"
+            aria-label="Bấm vào thiệp Giáng sinh để nổ pháo hoa và mở lời chúc"
+          >
+            <svg class="pixel-envelope-svg" viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">
             <!-- Soft gold sparkle dots -->
             <rect x="4" y="4" width="2" height="2" fill="#FCE078" class="sparkle sparkle--a" />
             <rect x="58" y="6" width="2" height="2" fill="#FFF7C2" class="sparkle sparkle--b" />
@@ -155,8 +167,9 @@
             <rect x="31" y="23" width="2" height="6" fill="#FCE078" />
             <rect x="30" y="25" width="4" height="2" fill="#FCE078" />
           </svg>
+          </button>
 
-          <p class="envelope-kicker">Bạn có một lá thư Giáng sinh!</p>
+          <p class="envelope-kicker">Bấm vào lá thư để mở nhé!</p>
           <button id="openEnvelopeBtn" class="pixel-btn pixel-btn--gold" type="button">
             Chạm để mở thư
           </button>
@@ -188,26 +201,26 @@
           </svg>
 
           <header class="letter-head">
-            <p class="card-to">Gửi bạn thân mến,</p>
-            <h1 class="card-title">Merry Christmas!</h1>
+            <p class="card-to reveal-line">Gửi bạn thân mến,</p>
+            <h1 class="card-title reveal-line">Merry Christmas!</h1>
           </header>
 
           <div class="card-body">
-            <p>
+            <p class="reveal-line">
               Giữa những ngày cuối năm se lạnh, chúc bạn luôn có một ngọn đèn ấm áp để quay về,
               một tách ca cao nóng và những nụ cười thật dịu dàng bên cạnh người thân yêu.
             </p>
-            <p>
+            <p class="reveal-line">
               Cảm ơn bạn vì đã luôn kiên nhẫn, chân thành và cố gắng thật nhiều suốt một năm qua.
               Như những khung hình Giáng sinh cũ năm 1990, mong mọi điều bình yên và rộn ràng nhất
               sẽ luôn gõ cửa nhà bạn.
             </p>
-            <p>
+            <p class="reveal-line">
               Chúc bạn một mùa lễ hội an lành, thật nhiều sức khỏe và một năm mới ngập tràn ánh sáng!
             </p>
           </div>
 
-          <footer class="letter-foot">
+          <footer class="letter-foot reveal-line">
             <p class="card-sign">Thương mến gửi trọn ấm áp đêm Noel,</p>
             <p class="card-date">Giáng Sinh 2026</p>
             <div class="letter-actions">
