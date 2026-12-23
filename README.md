@@ -1,26 +1,35 @@
-# Chuyến Giao Quà Đêm Giáng Sinh
+# Món Quà Giáng Sinh 16-Bit
 
-Trang web Giáng sinh 2D kể chuyện theo dạng cuộn trang (**Scrollytelling**) phong cách **Paper Cut Parallax + Storybook SVG**, tối ưu mượt 60fps trên mọi điện thoại (Android & iOS) và máy tính:
+Trang web Giáng sinh **toàn màn hình tối ưu cho iPhone & Android** phong cách **16-bit Retro Pixel Art** (không thư viện ngoài, deploy trực tiếp trên GitHub Pages).
 
-1. **Cảnh 1 — Bầu trời đêm & Mở đầu:** Mặt trăng tròn lớn, núi rừng thông phủ tuyết cắt giấy xếp lớp có chiều sâu Parallax, ông già Noel cưỡi xe tuần lộc bay ngang để lại bụi phép thuật vàng và thả hộp quà đỏ buộc dù trắng.
-2. **Cảnh 2 — Chạm đất & Mở quà:** Hộp quà tiếp đất trước ngôi nhà gỗ ấm cúng đang nhả khói, rung nhẹ kèm gợi ý *"Chạm để mở quà"* — mở ra kèm tiếng chuông leng keng & pháo giấy.
-3. **Cảnh 3 — Tấm thiệp Lời chúc & Polaroid:** Thiệp giấy da cổ điển với tiêu đề viết tay *"Merry Christmas!"*, lời chúc chạy chữ từng dòng và khung ảnh Polaroid.
-4. **Cảnh 4 — Góc tương tác vui vẻ:** Tự tay chạm hoặc kéo thả quả châu, chuông, kẹo gậy, bật dây đèn nháy, đặt ngôi sao đỉnh lên cây thông — và nút **"Gửi lời chúc của bạn"** để treo thẻ lên cây + tạo link gửi ngược lời chúc lại cho bạn!
-
-## Link xem công khai
+## Link gửi bạn bè
 
 `https://forgetk05.github.io/Christmas-Tree/`
 
-## Cách bạn tự chỉnh sửa nội dung (chỉ bạn sửa được)
+## Nơi bạn tự chỉnh sửa thông số & lời chúc
 
-- **Sửa lời chúc & chữ ký:** mở [`config.js`](./config.js) trên GitHub → bấm **Edit** → sửa chữ → **Commit changes**.
-- **Thêm nhạc `.mp3` mặc định (tự chạy 60% âm lượng):** upload file nhạc vào thư mục [`music/`](./music) và đặt tên `christmas.mp3` (hoặc đổi `music.src` trong `config.js`). Khi chưa có file `.mp3`, web tự phát giai điệu piano *Jingle Bells* nhẹ nhàng tích hợp sẵn.
-- **Thêm ảnh kỷ niệm Polaroid (tuỳ chọn):** upload ảnh vào thư mục [`assets/`](./assets) rồi điền `card.photo: './assets/ten-anh.jpg'` trong `config.js`.
+### 1. Chỉnh thông số Pixel Art Video — [`settings.js`](./settings.js)
+Mở file `settings.js` để đổi trực tiếp (có ghi chú gợi ý chi tiết ngay trong file):
+- **`pixelSize` (5 mức khuyên dùng cho 9:16):**
+  - `2` — Siêu nét 16-bit HD (`216×384`)
+  - `3` — Chuẩn 16-bit SNES/GBA *(mặc định khuyên dùng, `144×256`)*
+  - `4` — Retro 16-bit Đậm nét (`108×192`)
+  - `5` — Arcade 8-bit Cổ điển (`86×154`)
+  - `6` — Chunky Pixel Nghệ thuật (`72×128`)
+- **`palette`:** `'christmas'` *(mặc định — 20 màu Giáng sinh 1990)*, `'retro'` *(màu gốc 6 mức/kênh)*, `'gameboy'` *(4 sắc xanh cổ điển)*
+- **`fps`:** `24` *(mặc định)*, `15`, hoặc `12`
+- **`dithering`:** `true` *(mặc định — Bayer 4×4)* / `false`
+- **`crt`:** `false` *(mặc định cho màn hình điện thoại)* / `true` *(bật scanline TV 1990)*
 
-> Lưu ý: Trình duyệt di động hiện đại có chính sách chặn tự phát âm thanh trước cú chạm đầu tiên — vì vậy nếu máy chặn phát ngay lúc mở trang, nhạc sẽ tự vang lên ở mức **60%** ngay ở cú chạm/nhấn đầu tiên của người xem (kèm nút Loa góc trên bên phải).
+### 2. Sửa lời chúc Giáng sinh — [`index.html`](./index.html)
+Tìm dòng comment `<!-- SỬA NỘI DUNG THIỆP CHÚC MỪNG NGAY TẠI ĐÂY -->` và sửa trực tiếp chữ trong `.card-to`, `.card-title`, `.card-body p`, `.card-sign`, `.card-date`.
 
-## Chạy kiểm thử cục bộ
+### 3. Thay video mặc định
+Thay file [`assets/video.mp4`](./assets/video.mp4) bằng file `.mp4` chuẩn H.264/AAC.
+
+## Chạy thử cục bộ & Kiểm thử
 
 ```powershell
+python -m http.server 8765
 node tests/smoke.test.mjs
 ```
