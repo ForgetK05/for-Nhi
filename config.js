@@ -1,117 +1,50 @@
 /**
  * ============================================================================
- *  CẤU HÌNH DÀNH RIÊNG CHO CHỦ SỞ HỮU (OWNER CONFIG)
+ *  CẤU HÌNH DÀNH RIÊNG CHO CHỦ TRANG (OWNER CONFIG)
  * ============================================================================
- *  Cách sửa lời chúc & nhạc mặc định trực tiếp trên GitHub (người xem không sửa được):
- *    1. Mở file `config.js` trong repo GitHub của bạn
- *    2. Bấm biểu tượng cây bút (Edit this file)
- *    3. Sửa chữ trong dấu nháy kép "..." bên dưới
- *    4. Bấm "Commit changes..." -> web tự cập nhật sau khoảng 30 giây!
+ *  Chỉ bạn chỉnh sửa được nội dung này trực tiếp trên GitHub:
+ *    1. Mở file `config.js` trong repo GitHub -> bấm biểu tượng bút chì (Edit)
+ *    2. Sửa lời chúc, chữ ký, ảnh Polaroid hoặc đường dẫn nhạc .mp3
+ *    3. Bấm "Commit changes..." -> web tự cập nhật sau khoảng 30 giây!
  *
- *  Cách đặt file nhạc .mp3 mặc định:
- *    - Upload file nhạc `.mp3` của bạn vào thư mục `music/` trên GitHub
- *      (ví dụ: `music/noel.mp3`).
- *    - Điền đường dẫn vào `music.defaultFile`: `'./music/noel.mp3'`
- *    - Nếu để trống `''`, web sẽ phát hộp nhạc Giáng sinh pixel tích hợp sẵn.
- *    - Người xem vẫn có thể chọn/kéo thả file `.mp3` từ máy của họ để nghe tạm.
+ *  Hướng dẫn thêm nhạc .mp3 mặc định (tự chạy ở mức 60% âm lượng):
+ *    - Upload file nhạc của bạn vào thư mục `music/` và đặt tên `christmas.mp3`
+ *      (hoặc đổi đường dẫn trong `music.src` bên dưới).
+ *    - Khi chưa có file `music/christmas.mp3`, web tự phát giai điệu piano
+ *      Jingle Bells nhẹ nhàng tích hợp sẵn + tiếng chuông leng keng khi mở quà.
  *
- *  Lưu ý:
- *    - Dùng `\n` để xuống dòng trong lời chúc.
- *    - `boxStyle` nhận một trong 5 kiểu hộp quà:
- *        'ruby' | 'emerald' | 'sapphire' | 'ginger' | 'starlight'
+ *  Hướng dẫn thêm ảnh kỷ niệm Polaroid (tuỳ chọn):
+ *    - Upload ảnh vào thư mục `assets/` (ví dụ `assets/ky-niem.jpg`)
+ *    - Điền `card.photo: './assets/ky-niem.jpg'`
+ *    - Nếu để trống `''`, khung Polaroid hiển thị tranh cây thông Noel vẽ tay.
  * ============================================================================
  */
 
 export const CONFIG = {
   site: {
-    title: 'Đêm Giáng Sinh Pixel',
-    subtitle: 'Chạm hộp quà mở thư • Chạm bầu trời hoặc rừng thông gọi gió tuyết',
+    title: 'Chuyến Giao Quà Đêm Giáng Sinh',
+    subtitle: 'Một món quà nhỏ gửi riêng đến bạn giữa đêm đông ấm áp',
   },
 
   music: {
-    // Để trống '' để dùng hộp nhạc Giáng sinh tích hợp, hoặc đặt './music/ten-file.mp3'.
-    defaultFile: '',
-    defaultLabel: 'Hộp nhạc Đêm Giáng Sinh',
+    src: './music/christmas.mp3',
+    volume: 0.6, // 60% âm lượng mặc định
+    autoplay: true,
   },
 
-  // Bạn có thể thêm, bớt hoặc sửa nội dung từng hộp quà (khuyên dùng 1–8 hộp).
-  gifts: [
-    {
-      id: 'gift-1',
-      boxStyle: 'ruby',
-      label: 'Hộp Đỏ',
-      title: 'Gửi chút ấm áp đêm đông',
-      from: 'Ông già Noel & Tôi',
-      message:
-        'Chúc bạn một mùa Giáng sinh thật bình an và ấm áp.\n' +
-        'Giữa những ngày cuối năm se lạnh, mong bạn luôn có một ngọn đèn sáng, ' +
-        'một tách ca cao nóng và những nụ cười ở thật gần.',
-    },
-    {
-      id: 'gift-2',
-      boxStyle: 'emerald',
-      label: 'Hộp Xanh Lá',
-      title: 'Cảm ơn vì đã ở đây',
-      from: 'Một người luôn quý bạn',
-      message:
-        'Một năm qua có lúc vui, có lúc mỏi mệt, nhưng cảm ơn bạn vì đã luôn cố gắng đến tận hôm nay.\n' +
-        'Mong mọi điều dịu dàng nhất sẽ tìm đến bạn trong mùa lễ này.',
-    },
-    {
-      id: 'gift-3',
-      boxStyle: 'starlight',
-      label: 'Hộp Vàng',
-      title: 'Điều ước dưới cây thông',
-      from: 'Rừng thông tuyết trắng',
-      message:
-        'Hãy nhắm mắt lại và giữ một điều ước thật đẹp trong tim.\n' +
-        'Chúc bạn sang năm mới thật nhiều sức khoẻ, bình yên trong lòng ' +
-        'và luôn đủ rực rỡ như ánh đèn trên cây thông này.',
-    },
-    {
-      id: 'gift-4',
-      boxStyle: 'sapphire',
-      label: 'Hộp Xanh Biển',
-      title: 'Nhắc nhẹ đêm Noel',
-      from: 'Xưởng gói quà Bắc Cực',
-      message:
-        'Đừng quên nghỉ ngơi thật ngon sau những ngày bận rộn nhé!\n' +
-        'Các chú tuần lộc đã nằm nghỉ dưới tuyết rồi, bạn cũng xứng đáng có một buổi tối thật thư giãn.',
-    },
-    {
-      id: 'gift-5',
-      boxStyle: 'ginger',
-      label: 'Hộp Bánh Gừng',
-      title: 'Mùa lễ ngập tràn niềm vui',
-      from: 'Chú yêu tinh gói quà',
-      message:
-        'Giáng sinh an lành! Chúc bạn có thật nhiều khoảnh khắc đáng nhớ bên người thương, ' +
-        'ăn thật ngon, cười thật giòn và đón năm mới đầy hy vọng.\n\n' +
-        'Merry Christmas!',
-    },
-  ],
-
-  // Câu thoại ngắn khi người xem chạm vào từng vùng trong cảnh.
-  characterQuotes: {
-    santa: [
-      'Ho ho ho! Ta đang đọc thư của bạn đấy!',
-      'Mái ngói ấm quá, thêm củi vào lò nào!',
-      'Bạn năm nay ngoan lắm, mở quà đi nhé!',
+  // Nội dung tấm thiệp ở Cảnh 3 (người xem chỉ đọc, không sửa được)
+  card: {
+    title: 'Merry Christmas!',
+    paragraphs: [
+      'Giữa những ngày cuối năm se lạnh, chúc bạn luôn có một ngọn đèn ấm áp để quay về, một tách ca cao nóng và những nụ cười thật dịu dàng bên cạnh.',
+      'Cảm ơn bạn vì đã luôn kiên nhẫn, chân thành và cố gắng thật nhiều suốt một năm qua. Mọi điều tốt đẹp nhất đều đang trên đường tìm đến bạn đấy.',
+      'Mong mùa Giáng sinh này mang đến cho bạn thật nhiều bình an, sức khoẻ và một năm mới ngập tràn ánh sáng!',
     ],
-    reindeer: [
-      'Khò khò... tuyết êm quá chừng!',
-      'Mũi đỏ đã sạc pin sẵn sàng bay đêm Noel!',
-      'Nghỉ thêm xíu rồi kéo xe phát quà nhé!',
-    ],
-    elves: [
-      'Nhanh tay buộc nơ kẻo trễ giờ giao quà!',
-      'Thêm kim tuyến vào hộp màu vàng nào!',
-      'Suỵt! Trong hộp có lời chúc bí mật đấy!',
-    ],
-    tree: [
-      'Đèn cây thông: Ấm Áp',
-      'Đèn cây thông: Rực Rỡ',
-      'Đèn cây thông: Cực Quang',
-    ],
+    signature: 'Gửi trọn ấm áp đêm Noel',
+    photo: '',
+    photoCaption: 'Đêm Giáng Sinh 2026',
   },
+
+  // Thẻ lời chúc có sẵn trên cây thông ở Cảnh 4 (mặc định trống để bạn bè tự treo)
+  initialWishes: [],
 };

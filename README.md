@@ -1,28 +1,23 @@
-# Đêm Giáng Sinh Pixel (Christmas Tree Diorama)
+# Chuyến Giao Quà Đêm Giáng Sinh
 
-Bức tranh Giáng sinh **2D Pixel Art** tương tác: rừng thông phủ tuyết đung đưa theo từng cơn gió đông, sương mù chiều sâu, sao băng, cú tuyết, thỏ tuyết, đèn lồng ấm, cây thông trung tâm rực rỡ ánh đèn, nhà mái ngói ấm cúng có ông già Noel ngồi đọc thư bên lò sưởi, các chú yêu tinh gói quà, đàn tuần lộc nằm nghỉ và 5 hộp quà chứa lời chúc.
+Trang web Giáng sinh 2D kể chuyện theo dạng cuộn trang (**Scrollytelling**) phong cách **Paper Cut Parallax + Storybook SVG**, tối ưu mượt 60fps trên mọi điện thoại (Android & iOS) và máy tính:
 
-Tương thích mượt cả **điện thoại (iPhone 11+ trở lên)** lẫn **máy tính**. Chạm vào **bầu trời hoặc rừng thông** để gọi một cơn gió tuyết lướt qua làm cây cối đung đưa & rụng tuyết.
+1. **Cảnh 1 — Bầu trời đêm & Mở đầu:** Mặt trăng tròn lớn, núi rừng thông phủ tuyết cắt giấy xếp lớp có chiều sâu Parallax, ông già Noel cưỡi xe tuần lộc bay ngang để lại bụi phép thuật vàng và thả hộp quà đỏ buộc dù trắng.
+2. **Cảnh 2 — Chạm đất & Mở quà:** Hộp quà tiếp đất trước ngôi nhà gỗ ấm cúng đang nhả khói, rung nhẹ kèm gợi ý *"Chạm để mở quà"* — mở ra kèm tiếng chuông leng keng & pháo giấy.
+3. **Cảnh 3 — Tấm thiệp Lời chúc & Polaroid:** Thiệp giấy da cổ điển với tiêu đề viết tay *"Merry Christmas!"*, lời chúc chạy chữ từng dòng và khung ảnh Polaroid.
+4. **Cảnh 4 — Góc tương tác vui vẻ:** Tự tay chạm hoặc kéo thả quả châu, chuông, kẹo gậy, bật dây đèn nháy, đặt ngôi sao đỉnh lên cây thông — và nút **"Gửi lời chúc của bạn"** để treo thẻ lên cây + tạo link gửi ngược lời chúc lại cho bạn!
 
 ## Link xem công khai
 
 `https://forgetk05.github.io/Christmas-Tree/`
 
-*(Nếu chưa bật GitHub Pages: vào repo trên GitHub → **Settings** → **Pages** → chọn **Branch: `main`**, thư mục **`/ (root)`** → bấm **Save**.)*
+## Cách bạn tự chỉnh sửa nội dung (chỉ bạn sửa được)
 
-## Cách bạn tự sửa lời chúc & nhạc mặc định (người xem không sửa được)
+- **Sửa lời chúc & chữ ký:** mở [`config.js`](./config.js) trên GitHub → bấm **Edit** → sửa chữ → **Commit changes**.
+- **Thêm nhạc `.mp3` mặc định (tự chạy 60% âm lượng):** upload file nhạc vào thư mục [`music/`](./music) và đặt tên `christmas.mp3` (hoặc đổi `music.src` trong `config.js`). Khi chưa có file `.mp3`, web tự phát giai điệu piano *Jingle Bells* nhẹ nhàng tích hợp sẵn.
+- **Thêm ảnh kỷ niệm Polaroid (tuỳ chọn):** upload ảnh vào thư mục [`assets/`](./assets) rồi điền `card.photo: './assets/ten-anh.jpg'` trong `config.js`.
 
-Tất cả nội dung đều nằm trong duy nhất file [`config.js`](./config.js):
-
-1. Mở file `config.js` ngay trên GitHub → bấm **Edit this file**.
-2. Sửa `gifts` để thêm/bớt/sửa tiêu đề, người gửi và lời chúc (dùng `\n` để xuống dòng).
-3. Để đặt nhạc **`.mp3`** mặc định:
-   - Upload file `.mp3` vào thư mục `music/` trên GitHub (ví dụ `music/noel.mp3`).
-   - Cập nhật `music.defaultFile: './music/noel.mp3'` và `music.defaultLabel` trong `config.js`.
-   - Nếu để `defaultFile: ''`, web sẽ phát hộp nhạc Giáng sinh pixel tích hợp sẵn.
-4. Bấm **Commit changes...** — web công khai tự cập nhật sau khoảng 30 giây.
-
-> Người xem chỉ đọc thư trong hộp quà; họ có thể chọn hoặc kéo thả file `.mp3` từ máy mình vào ngăn **Nhạc** để nghe tạm (tải lại trang sẽ quay về nhạc mặc định bạn cài).
+> Lưu ý: Trình duyệt di động hiện đại có chính sách chặn tự phát âm thanh trước cú chạm đầu tiên — vì vậy nếu máy chặn phát ngay lúc mở trang, nhạc sẽ tự vang lên ở mức **60%** ngay ở cú chạm/nhấn đầu tiên của người xem (kèm nút Loa góc trên bên phải).
 
 ## Chạy kiểm thử cục bộ
 

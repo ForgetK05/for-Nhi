@@ -6,225 +6,673 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#070c1c" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Đêm Giáng Sinh Pixel</title>
+    <meta name="theme-color" content="#0b1630" />
+    <title>Chuyến Giao Quà Đêm Giáng Sinh</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=VT323&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <!-- Fullscreen 2D Pixel Art Diorama -->
-    <canvas
-      id="noelCanvas"
-      aria-label="Cảnh Giáng sinh pixel art tương tác: nhà mái ngói ông già Noel đọc thư, rừng thông phủ tuyết, cây thông rực rỡ ánh đèn, yêu tinh gói quà, tuần lộc nằm nghỉ và các hộp quà lời chúc"
-    ></canvas>
+    <!-- Lightweight global FX canvas: snow, magic dust, snow puff, gift confetti -->
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
-    <!-- Compact Top HUD -->
-    <header class="hud-top">
-      <div class="brand-card">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <div class="brand-copy">
-          <h1 id="siteTitle" class="brand-title">Đêm Giáng Sinh Pixel</h1>
-          <p id="siteSubtitle" class="brand-subtitle">Chạm hộp quà mở thư</p>
-        </div>
-      </div>
-
-      <div class="hud-actions">
-        <button
-          id="giftListBtn"
-          class="pixel-btn"
-          type="button"
-          aria-expanded="false"
-          aria-controls="giftMenu"
-          aria-label="Mở danh sách hộp quà"
-        >
-          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="2" y="6" width="12" height="8" fill="currentColor" opacity="0.92" />
-            <rect x="1" y="4" width="14" height="3" fill="currentColor" />
-            <rect x="7" y="4" width="2" height="10" fill="#fde047" />
-            <rect x="2" y="9" width="12" height="1.6" fill="#fde047" />
-            <rect x="4" y="2" width="3" height="2" fill="#fde047" />
-            <rect x="9" y="2" width="3" height="2" fill="#fde047" />
-          </svg>
-          <span class="btn-label">Hộp quà</span>
-          <span id="giftCountBadge" class="btn-count">5</span>
-        </button>
-
-        <button
-          id="musicToggleBtn"
-          class="pixel-btn pixel-btn--music"
-          type="button"
-          aria-expanded="false"
-          aria-controls="musicDrawer"
-          aria-label="Bật hoặc ẩn trình phát nhạc"
-        >
-          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="6" y="2" width="8" height="2" fill="currentColor" />
-            <rect x="6" y="2" width="2" height="9" fill="currentColor" />
-            <rect x="12" y="2" width="2" height="8" fill="currentColor" />
-            <rect x="3" y="9" width="5" height="4" fill="currentColor" />
-            <rect x="9" y="8" width="5" height="4" fill="currentColor" />
-          </svg>
-          <span class="btn-label">Nhạc</span>
-        </button>
-      </div>
+    <!-- Fixed Minimal HUD: Audio Toggle (60% autoplay) -->
+    <header class="hud">
+      <a class="hud-brand" href="#sceneOpening" aria-label="Về đầu câu chuyện">
+        <span class="hud-dot" aria-hidden="true"></span>
+        <span>Đêm Giáng Sinh</span>
+      </a>
+      <button
+        id="audioToggleBtn"
+        class="audio-btn"
+        type="button"
+        aria-pressed="false"
+        aria-label="Bật nhạc Giáng sinh (60%)"
+      >
+        <svg id="audioIconOn" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9.2 9.2 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <svg id="audioIconOff" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" opacity="0.7" />
+          <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
     </header>
 
-    <!-- Quick Gift Menu (keyboard & mobile accessible) -->
-    <nav id="giftMenu" class="gift-menu" aria-label="Chọn nhanh hộp quà" hidden>
-      <div class="drawer-header">
-        <span class="drawer-title">Chọn hộp quà</span>
-        <button id="closeGiftMenuBtn" class="icon-btn" type="button" aria-label="Đóng danh sách hộp quà">
-          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3V3z" fill="currentColor" />
-          </svg>
-        </button>
+    <!-- Incoming friend wish banner (only shown when URL contains valid #wish=...) -->
+    <div id="incomingWishBanner" class="wish-banner" role="status" hidden>
+      <div class="wish-banner-copy">
+        <strong id="incomingWishFrom">Một người bạn</strong>
+        <span>vừa gửi ngược một lời chúc Giáng sinh đến bạn!</span>
       </div>
-      <div id="giftMenuList" class="gift-menu-list"></div>
-    </nav>
+      <button id="openIncomingWishBtn" class="btn btn--gold btn--sm" type="button">
+        Đọc lời chúc
+      </button>
+    </div>
 
-    <!-- Collapsible MP3 Music Drawer -->
-    <aside id="musicDrawer" class="music-drawer" aria-label="Trình phát nhạc Giáng sinh" hidden>
-      <div class="drawer-header">
-        <div class="music-meta">
-          <span id="musicBadge" class="provider-badge" data-provider="box">HỘP NHẠC</span>
-          <span id="musicTrackName" class="music-track">Hộp nhạc Đêm Giáng Sinh</span>
+    <main>
+      <!-- ================================================================
+           CẢNH 1: BẦU TRỜI ĐÊM & MỞ ĐẦU (OPENING - AUTO-PLAY)
+           ================================================================ -->
+      <section id="sceneOpening" class="scene scene--opening" aria-label="Cảnh 1: Bầu trời đêm và mở đầu">
+        <!-- Twinkling stars layer -->
+        <div class="stars-layer" aria-hidden="true">
+          <span class="star" style="top:12%;left:10%;--d:2.6s"></span>
+          <span class="star star--lg" style="top:16%;left:24%;--d:3.4s"></span>
+          <span class="star" style="top:9%;left:42%;--d:2.1s"></span>
+          <span class="star star--lg" style="top:22%;left:55%;--d:3.8s"></span>
+          <span class="star" style="top:14%;left:68%;--d:2.9s"></span>
+          <span class="star" style="top:31%;left:16%;--d:3.1s"></span>
+          <span class="star" style="top:28%;left:36%;--d:2.4s"></span>
+          <span class="star star--lg" style="top:36%;left:62%;--d:3.2s"></span>
+          <span class="star" style="top:42%;left:82%;--d:2.7s"></span>
+          <span class="star" style="top:48%;left:8%;--d:3.5s"></span>
+          <span class="star" style="top:44%;left:47%;--d:2.2s"></span>
+          <span class="star" style="top:26%;left:92%;--d:3.0s"></span>
         </div>
-        <button id="musicCloseBtn" class="icon-btn" type="button" aria-label="Thu gọn trình phát nhạc">
-          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3V3z" fill="currentColor" />
-          </svg>
-        </button>
-      </div>
 
-      <div class="mp3-player">
-        <button
-          id="musicPlayPauseBtn"
-          class="pixel-btn pixel-btn--play"
-          type="button"
-          aria-label="Phát nhạc"
-        >
-          <svg id="musicPlayIcon" class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 2h2v2h2v2h2v1h2v2h-2v1H8v2H6v2H4V2z" fill="currentColor" />
+        <!-- Luminous Full Moon (Top Right) -->
+        <div class="moon-wrap" data-parallax="0.1" aria-hidden="true">
+          <div class="moon-halo"></div>
+          <svg class="moon-svg" viewBox="0 0 180 180">
+            <defs>
+              <radialGradient id="moonGrad" cx="38%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#fffdf2" />
+                <stop offset="65%" stop-color="#fef3c7" />
+                <stop offset="100%" stop-color="#f7d37f" />
+              </radialGradient>
+            </defs>
+            <circle cx="90" cy="90" r="76" fill="url(#moonGrad)" />
+            <circle cx="62" cy="70" r="11" fill="#e9c878" opacity="0.32" />
+            <circle cx="116" cy="108" r="15" fill="#e9c878" opacity="0.24" />
+            <circle cx="96" cy="58" r="6" fill="#e9c878" opacity="0.26" />
           </svg>
-          <svg id="musicPauseIcon" class="icon-svg" viewBox="0 0 16 16" aria-hidden="true" hidden>
-            <rect x="3" y="2" width="4" height="12" fill="currentColor" />
-            <rect x="9" y="2" width="4" height="12" fill="currentColor" />
-          </svg>
-        </button>
+        </div>
 
-        <div class="mp3-progress">
-          <input
-            id="musicSeekSlider"
-            class="mp3-range"
-            type="range"
-            min="0"
-            max="100"
-            step="0.5"
-            value="0"
-            aria-label="Tua nhạc"
-            disabled
-          />
-          <div class="mp3-time-row">
-            <span id="musicTimeLabel" class="mp3-time">Hộp nhạc · Lặp</span>
+        <!-- Paper Cut Mountain & Forest Parallax Backdrop -->
+        <div class="paper-layers" aria-hidden="true">
+          <!-- Back Cloud Wisps -->
+          <svg class="paper-layer paper-layer--clouds" data-parallax="0.08" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMid slice">
+            <path d="M-20 120 Q120 75 260 112 Q390 135 510 100 Q650 68 790 108 L790 260 L-20 260 Z" fill="#1b305c" opacity="0.45" />
+            <path d="M760 110 Q920 62 1080 104 Q1260 130 1460 88 L1460 260 L760 260 Z" fill="#1b305c" opacity="0.38" />
+          </svg>
+          <!-- Far Snowy Mountain Ridge -->
+          <svg class="paper-layer paper-layer--mtn-far" data-parallax="0.16" viewBox="0 0 1440 340" preserveAspectRatio="none">
+            <path d="M0 245 L180 125 L350 205 L560 95 L790 210 L1010 108 L1220 198 L1440 118 L1440 340 L0 340 Z" fill="#233c69" />
+            <path d="M180 125 L235 160 L195 166 L160 154 L132 164 Z" fill="#d9e8f8" opacity="0.88" />
+            <path d="M560 95 L635 142 L582 148 L545 134 L506 146 Z" fill="#e6f0fc" opacity="0.9" />
+            <path d="M1010 108 L1082 152 L1035 158 L992 144 L956 154 Z" fill="#dceaf9" opacity="0.88" />
+          </svg>
+          <!-- Mid Paper Cut Pine Ridge -->
+          <svg class="paper-layer paper-layer--pines-mid" data-parallax="0.28" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path d="M0 250 Q260 185 560 232 T1120 222 Q1300 202 1440 238 L1440 320 L0 320 Z" fill="#1d3d59" />
+            <g fill="#19354d">
+              <polygon points="85,158 55,252 115,252" />
+              <polygon points="150,178 126,252 174,252" />
+              <polygon points="275,168 248,252 302,252" />
+              <polygon points="440,180 412,262 468,262" />
+              <polygon points="975,172 945,258 1005,258" />
+              <polygon points="1115,152 1082,250 1148,250" />
+              <polygon points="1245,168 1216,254 1274,254" />
+              <polygon points="1355,158 1325,252 1385,252" />
+            </g>
+            <!-- Snow caps on mid pines -->
+            <g fill="#dceaf7" opacity="0.72">
+              <polygon points="85,158 72,196 86,189 98,196" />
+              <polygon points="1115,152 1101,192 1116,185 1129,192" />
+              <polygon points="1355,158 1341,195 1356,188 1369,195" />
+            </g>
+          </svg>
+          <!-- Near Paper Cut Snow Hill -->
+          <svg class="paper-layer paper-layer--hill-front" data-parallax="0.38" viewBox="0 0 1440 210" preserveAspectRatio="none">
+            <path d="M0 115 Q310 42 660 110 T1440 82 L1440 210 L0 210 Z" fill="#eaf2fb" />
+            <path d="M0 155 Q420 96 840 152 T1440 128 L1440 210 L0 210 Z" fill="#f7fbff" />
+          </svg>
+        </div>
+
+        <!-- Santa & Reindeer Sleigh (auto-plays across the moon, left -> right) -->
+        <div id="sleighActor" class="sleigh-actor" aria-hidden="true">
+          <svg class="sleigh-svg" viewBox="0 0 360 110">
+            <!-- Reins -->
+            <path d="M126 62 Q165 72 204 56 M126 66 Q205 84 264 56" fill="none" stroke="#f5c156" stroke-width="2" stroke-linecap="round" opacity="0.9" />
+            <!-- Sleigh base & runners -->
+            <path d="M24 88 Q68 92 118 88 Q132 86 134 74" fill="none" stroke="#f5c156" stroke-width="4" stroke-linecap="round" />
+            <path d="M48 76 L48 88 M98 76 L98 88" stroke="#f5c156" stroke-width="3.5" />
+            <path d="M26 52 Q24 78 52 80 L110 80 Q126 78 128 60 L120 60 Q114 70 100 68 L52 68 Q40 66 36 52 Z" fill="#b91c1c" stroke="#f5c156" stroke-width="2" />
+            <!-- Gift sack behind Santa -->
+            <ellipse cx="48" cy="54" rx="14" ry="13" fill="#92400e" />
+            <rect x="44" y="42" width="12" height="10" rx="2" fill="#dc2626" />
+            <rect x="49" y="42" width="2.5" height="10" fill="#fde047" />
+            <!-- Santa silhouette -->
+            <g class="santa-group">
+              <circle cx="80" cy="40" r="9.5" fill="#fde2c4" />
+              <path d="M71 42 Q80 56 89 42 Z" fill="#ffffff" />
+              <path d="M70 35 Q79 20 91 35 Z" fill="#dc2626" />
+              <rect x="70" y="34" width="21" height="4" rx="2" fill="#ffffff" />
+              <circle cx="67" cy="27" r="3.5" fill="#ffffff" />
+              <path d="M68 68 C68 50 92 50 92 68 Z" fill="#dc2626" />
+              <path d="M88 54 Q102 48 106 58" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round" />
+            </g>
+            <!-- Reindeer 1 (back) -->
+            <g class="reindeer" transform="translate(182 40)">
+              <path d="M18 14 L22 2 M21 6 L28 3 M20 10 L14 4" stroke="#6b3d1e" stroke-width="2.2" fill="none" stroke-linecap="round" />
+              <ellipse cx="28" cy="30" rx="18" ry="10" fill="#8c542b" />
+              <path d="M36 26 L44 12 L52 14 L46 28 Z" fill="#8c542b" />
+              <circle cx="52" cy="14" r="3" fill="#2d1b12" />
+              <path d="M14 34 L4 44 M24 37 L20 48 M36 36 L44 46 M40 34 L50 42" stroke="#6b3d1e" stroke-width="3.2" stroke-linecap="round" />
+              <circle cx="42" cy="22" r="2.2" fill="#f5c156" />
+            </g>
+            <!-- Reindeer 2 (Rudolph lead) -->
+            <g class="reindeer reindeer--lead" transform="translate(262 34)">
+              <path d="M22 14 L26 1 M25 6 L33 3 M24 9 L17 4" stroke="#6b3d1e" stroke-width="2.4" fill="none" stroke-linecap="round" />
+              <ellipse cx="30" cy="30" rx="19" ry="10.5" fill="#9a5d32" />
+              <path d="M38 26 L46 11 L56 14 L48 28 Z" fill="#9a5d32" />
+              <circle cx="56" cy="14" r="4.2" fill="#ef4444" />
+              <circle cx="56" cy="14" r="7" fill="#ef4444" opacity="0.28" />
+              <path d="M14 34 L3 44 M24 37 L18 49 M38 36 L46 47 M42 34 L54 42" stroke="#6b3d1e" stroke-width="3.4" stroke-linecap="round" />
+              <path d="M40 20 Q46 26 52 24" stroke="#dc2626" stroke-width="3.5" fill="none" stroke-linecap="round" />
+              <circle cx="44" cy="23" r="2.4" fill="#fde047" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Dropping red gift with gold ribbon, small white parachute & soft light beam -->
+        <div id="dropGiftActor" class="drop-gift" aria-hidden="true">
+          <div class="drop-beam"></div>
+          <svg class="drop-gift-svg" viewBox="0 0 88 122">
+            <!-- White parachute canopy -->
+            <path d="M10 38 Q44 -2 78 38 Z" fill="#fdfbf7" stroke="#dbeafe" stroke-width="2" />
+            <path d="M28 38 Q44 6 60 38" fill="none" stroke="#cbd5e1" stroke-width="1.5" />
+            <path d="M14 38 L34 72 M44 38 L44 72 M74 38 L54 72" stroke="#fde68a" stroke-width="1.6" opacity="0.9" />
+            <!-- Red gift box with gold bow -->
+            <rect x="24" y="78" width="40" height="32" rx="3" fill="#b91c1c" />
+            <rect x="20" y="70" width="48" height="10" rx="2.5" fill="#dc2626" />
+            <rect x="40" y="70" width="8" height="40" fill="#f5c156" />
+            <rect x="24" y="90" width="40" height="6" fill="#f5c156" />
+            <path d="M44 70 C32 58 26 68 38 70 M44 70 C56 58 62 68 50 70" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- Opening Headline & Actions -->
+        <div class="opening-content">
+          <p class="opening-kicker">Câu chuyện đêm đông</p>
+          <h1 id="siteTitle" class="opening-title">Chuyến Giao Quà Đêm Giáng Sinh</h1>
+          <p id="siteSubtitle" class="opening-subtitle">Một món quà nhỏ gửi riêng đến bạn giữa đêm đông ấm áp</p>
+          <div class="opening-actions">
+            <a href="#sceneLanding" class="btn btn--gold">
+              <span>Đón hộp quà</span>
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <button id="replayFlightBtn" class="btn btn--ghost" type="button">
+              <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Xem lại</span>
+            </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="mp3-vol-row">
-        <svg class="icon-svg mp3-vol-icon" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2 6h3l4-3v10l-4-3H2V6z" fill="currentColor" />
-          <path d="M11 5h1v6h-1V5zm2-2h1v10h-1V3z" fill="currentColor" opacity="0.85" />
-        </svg>
-        <input
-          id="musicVolumeSlider"
-          class="mp3-range"
-          type="range"
-          min="0"
-          max="1"
-          step="0.02"
-          value="0.7"
-          aria-label="Âm lượng"
-        />
-      </div>
-
-      <div class="mp3-actions">
-        <input
-          id="mp3FileInput"
-          type="file"
-          accept=".mp3,audio/mpeg"
-          hidden
-        />
-        <button id="musicPickBtn" class="pixel-btn pixel-btn--compact mp3-pick-btn" type="button">
-          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M7 2h2v6h3v2H9v1H7v-1H4V8h3V2zM2 12h12v2H2v-2z" fill="currentColor" />
+      <!-- ================================================================
+           CẢNH 2: CHẠM ĐẤT & MỞ QUÀ (LANDING & REVEAL)
+           ================================================================ -->
+      <section id="sceneLanding" class="scene scene--landing" aria-label="Cảnh 2: Hộp quà chạm đất trước ngôi nhà gỗ">
+        <div class="landing-bg" aria-hidden="true">
+          <svg class="landing-hills" viewBox="0 0 1440 420" preserveAspectRatio="none">
+            <path d="M0 190 Q290 120 620 175 T1440 148 L1440 420 L0 420 Z" fill="#183254" />
+            <path d="M0 248 Q420 192 840 240 T1440 218 L1440 420 L0 420 Z" fill="#dce9f7" />
+            <path d="M0 305 Q360 258 760 296 T1440 278 L1440 420 L0 420 Z" fill="#f6faff" />
           </svg>
-          <span>Chọn file .mp3</span>
+        </div>
+
+        <div class="landing-stage">
+          <div class="scene-copy">
+            <span class="scene-step">Cảnh 2</span>
+            <h2 class="scene-title">Món quà đã đáp xuống trước hiên nhà</h2>
+            <p class="scene-desc">
+              Ánh đèn vàng hắt ra từ khung cửa sổ ấm áp. Chạm vào hộp quà màu đỏ để mở lời chúc bí mật bên trong!
+            </p>
+          </div>
+
+          <div class="cabin-gift-diorama">
+            <!-- Cozy Wooden Cabin (Paper Cut Storybook SVG) -->
+            <svg class="cabin-svg" viewBox="0 0 360 260" aria-hidden="true">
+              <!-- Framing Pine behind cabin -->
+              <g transform="translate(274 28)">
+                <polygon points="36,8 4,142 68,142" fill="#184942" />
+                <polygon points="36,8 22,58 38,52 50,58" fill="#eaf4ff" opacity="0.88" />
+                <polygon points="36,48 -2,188 74,188" fill="#123833" />
+                <rect x="29" y="188" width="14" height="24" fill="#4b2e1e" />
+              </g>
+              <g transform="translate(-8 56)">
+                <polygon points="34,0 2,130 66,130" fill="#184942" />
+                <polygon points="34,0 20,48 36,42 48,48" fill="#eaf4ff" opacity="0.88" />
+                <rect x="28" y="130" width="12" height="24" fill="#4b2e1e" />
+              </g>
+
+              <!-- Warm window light pool spilled onto snow -->
+              <ellipse cx="148" cy="236" rx="112" ry="18" fill="#f5c156" opacity="0.28" />
+
+              <!-- Rising animated smoke puffs from chimney -->
+              <g class="smoke-group">
+                <circle class="smoke-puff s1" cx="92" cy="54" r="10" fill="#e2e8f0" />
+                <circle class="smoke-puff s2" cx="98" cy="38" r="14" fill="#f1f5f9" />
+                <circle class="smoke-puff s3" cx="110" cy="22" r="18" fill="#f8fafc" />
+              </g>
+
+              <!-- Stone chimney -->
+              <rect x="78" y="54" width="28" height="58" rx="2" fill="#64748b" />
+              <rect x="74" y="48" width="36" height="9" rx="2" fill="#94a3b8" />
+              <path d="M72 48 Q92 38 112 48 Z" fill="#f8fafc" />
+
+              <!-- Cabin log walls -->
+              <rect x="64" y="128" width="194" height="104" rx="4" fill="#6e3e26" />
+              <g stroke="#512c19" stroke-width="2" opacity="0.55">
+                <line x1="64" y1="148" x2="258" y2="148" />
+                <line x1="64" y1="168" x2="258" y2="168" />
+                <line x1="64" y1="188" x2="258" y2="188" />
+                <line x1="64" y1="208" x2="258" y2="208" />
+              </g>
+
+              <!-- Glowing yellow windows -->
+              <g>
+                <rect x="88" y="152" width="58" height="46" rx="4" fill="#4a2818" />
+                <rect x="93" y="157" width="48" height="36" rx="2" fill="#fde047" />
+                <rect x="93" y="157" width="48" height="36" rx="2" fill="#fef3c7" opacity="0.55" />
+                <line x1="117" y1="157" x2="117" y2="193" stroke="#6e3e26" stroke-width="3.5" />
+                <line x1="93" y1="175" x2="141" y2="175" stroke="#6e3e26" stroke-width="3.5" />
+                <!-- Snow on sill -->
+                <rect x="85" y="196" width="64" height="7" rx="3.5" fill="#f8fafc" />
+              </g>
+
+              <!-- Wooden Door + Wreath -->
+              <rect x="184" y="158" width="48" height="74" rx="4" fill="#4b2416" />
+              <rect x="190" y="164" width="36" height="68" rx="3" fill="#8c2d1f" />
+              <circle cx="218" cy="200" r="3.5" fill="#f5c156" />
+              <circle cx="208" cy="184" r="10" fill="none" stroke="#16a34a" stroke-width="4.5" />
+              <circle cx="208" cy="175" r="2.6" fill="#f5c156" />
+
+              <!-- Porch Lantern -->
+              <rect x="166" y="164" width="12" height="15" rx="2" fill="#fde68a" stroke="#3b2113" stroke-width="2" />
+              <circle cx="172" cy="171" r="18" fill="#fbbf24" opacity="0.24" />
+
+              <!-- Snow-covered sloped roof (Paper Cut layered) -->
+              <polygon points="160,64 42,138 280,138" fill="#991b1b" />
+              <path d="M160 58 L38 136 Q95 148 160 130 Q225 148 284 136 Z" fill="#f8fafc" />
+              <path d="M160 58 L46 131 Q104 140 160 124 Q216 140 276 131 Z" fill="#dbeafe" opacity="0.35" />
+              <!-- Ground snow cushion (soft curved mound) -->
+              <path d="M10 238 Q92 214 180 226 Q268 216 350 238 Q304 258 180 258 Q56 258 10 238 Z" fill="#eef6ff" />
+              <path d="M40 240 Q180 224 320 240 Q268 256 180 256 Q92 256 40 240 Z" fill="#ffffff" opacity="0.85" />
+            </svg>
+
+            <!-- Interactive Shaking Red Gift Box -->
+            <button
+              id="giftBoxBtn"
+              class="gift-trigger"
+              type="button"
+              aria-label="Chạm để mở hộp quà đọc lời chúc Giáng sinh"
+            >
+              <span class="gift-halo" aria-hidden="true"></span>
+              <svg class="gift-box-svg" viewBox="0 0 140 140" aria-hidden="true">
+                <!-- Lid (pops upward on click!) -->
+                <g id="giftLid" class="gift-lid">
+                  <path d="M70 42 C46 18 30 38 56 44 M70 42 C94 18 110 38 84 44" fill="none" stroke="#fde047" stroke-width="9" stroke-linecap="round" />
+                  <circle cx="70" cy="42" r="7" fill="#f5c156" />
+                  <rect x="18" y="42" width="104" height="22" rx="5" fill="#dc2626" />
+                  <rect x="18" y="42" width="104" height="6" rx="3" fill="#ef4444" opacity="0.7" />
+                  <rect x="61" y="42" width="18" height="22" fill="#f5c156" />
+                </g>
+                <!-- Base -->
+                <rect x="26" y="64" width="88" height="62" rx="6" fill="#b91c1c" />
+                <rect x="26" y="64" width="88" height="7" fill="#7f1d1d" opacity="0.38" />
+                <rect x="61" y="64" width="18" height="62" fill="#f5c156" />
+                <rect x="26" y="88" width="88" height="12" fill="#f5c156" />
+                <!-- Gloss highlight -->
+                <rect x="34" y="72" width="8" height="46" rx="4" fill="#ffffff" opacity="0.16" />
+              </svg>
+              <span class="gift-prompt">Chạm để mở quà</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           CẢNH 4: SÂN TUYẾT & GÓC TƯƠNG TÁC VUI VẺ (INTERACTIVE ENDING)
+           ================================================================ -->
+      <section id="sceneCourtyard" class="scene scene--courtyard" aria-label="Cảnh 4: Trang trí cây thông và gửi lời chúc">
+        <div class="courtyard-bg" aria-hidden="true">
+          <svg class="courtyard-snow" viewBox="0 0 1440 280" preserveAspectRatio="none">
+            <path d="M0 95 Q360 32 760 92 T1440 68 L1440 280 L0 280 Z" fill="#dceaf7" />
+            <path d="M0 155 Q420 110 880 156 T1440 130 L1440 280 L0 280 Z" fill="#f8fbff" />
+          </svg>
+        </div>
+
+        <div class="courtyard-layout">
+          <div class="scene-copy courtyard-copy">
+            <span class="scene-step">Cảnh 4</span>
+            <h2 class="scene-title">Tự tay trang trí cây thông nhé!</h2>
+            <p id="decorateHint" class="scene-desc">
+              Chạm chọn món trang trí bên dưới rồi chạm (hoặc kéo thả) lên tán cây thông. Đừng quên bật đèn và đặt ngôi sao đỉnh!
+            </p>
+          </div>
+
+          <div class="courtyard-interactive">
+            <!-- Interactive SVG Christmas Tree -->
+            <div class="tree-stage">
+              <svg
+                id="decorateTreeSvg"
+                class="decorate-tree-svg"
+                viewBox="0 0 400 460"
+                role="img"
+                aria-label="Cây thông Noel lớn chờ được trang trí"
+              >
+                <defs>
+                  <linearGradient id="pineDark" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1c6452" />
+                    <stop offset="100%" stop-color="#0f3d33" />
+                  </linearGradient>
+                  <linearGradient id="pineLight" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#278267" />
+                    <stop offset="100%" stop-color="#145242" />
+                  </linearGradient>
+                  <radialGradient id="treeAuraGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fde68a" stop-opacity="0.7" />
+                    <stop offset="55%" stop-color="#f5c156" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#f5c156" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="starGlowGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.85" />
+                    <stop offset="55%" stop-color="#f5c156" stop-opacity="0.25" />
+                    <stop offset="100%" stop-color="#f5c156" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <!-- Ambient tree glow when lights/star are on (soft radial fade) -->
+                <ellipse class="tree-aura" cx="200" cy="240" rx="176" ry="188" fill="url(#treeAuraGrad)" />
+                <!-- Snow ground shadow -->
+                <ellipse cx="200" cy="418" rx="112" ry="18" fill="#bfd3ea" opacity="0.65" />
+                <!-- Tree trunk -->
+                <rect x="180" y="366" width="40" height="52" rx="4" fill="#6b3d1e" />
+                <rect x="188" y="366" width="12" height="52" fill="#824c28" opacity="0.6" />
+
+                <!-- Tier 4 (bottom) -->
+                <path d="M200 226 L60 378 Q132 396 200 384 Q268 396 340 378 Z" fill="url(#pineDark)" />
+                <path d="M60 378 Q92 384 114 374 Q142 386 168 378 Q200 390 232 378 Q264 386 286 374 Q314 384 340 378 L328 364 Q268 378 200 368 Q132 378 72 364 Z" fill="#eaf4ff" opacity="0.88" />
+                <!-- Tier 3 -->
+                <path d="M200 166 L82 308 Q144 326 200 314 Q256 326 318 308 Z" fill="url(#pineLight)" />
+                <path d="M82 308 Q112 314 134 306 Q164 316 200 310 Q236 316 266 306 Q292 314 318 308 L307 296 Q254 308 200 298 Q146 308 93 296 Z" fill="#f1f7ff" opacity="0.86" />
+                <!-- Tier 2 -->
+                <path d="M200 112 L106 238 Q154 252 200 244 Q246 252 294 238 Z" fill="url(#pineDark)" />
+                <path d="M106 238 Q134 244 158 236 Q200 246 242 236 Q268 244 294 238 L284 227 Q242 238 200 230 Q158 238 116 227 Z" fill="#f1f7ff" opacity="0.85" />
+                <!-- Tier 1 (top) -->
+                <path d="M200 66 L134 172 Q168 182 200 176 Q232 182 266 172 Z" fill="url(#pineLight)" />
+                <path d="M134 172 Q168 180 200 172 Q232 180 266 172 L256 160 Q228 168 200 162 Q172 168 144 160 Z" fill="#f8fbff" opacity="0.9" />
+
+                <!-- Toggleable fairy light garland strands -->
+                <g id="treeLightsLayer" class="tree-lights">
+                  <path d="M150 156 Q200 184 250 156" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.55" />
+                  <path d="M122 222 Q200 258 278 222" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.55" />
+                  <path d="M96 292 Q200 334 304 292" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.55" />
+                  <path d="M76 356 Q200 398 324 356" fill="none" stroke="#fef08a" stroke-width="2" opacity="0.55" />
+
+                  <circle class="bulb b1" cx="162" cy="164" r="5" fill="#fde047" />
+                  <circle class="bulb b2" cx="200" cy="171" r="5" fill="#fb7185" />
+                  <circle class="bulb b3" cx="238" cy="164" r="5" fill="#67e8f9" />
+
+                  <circle class="bulb b2" cx="138" cy="231" r="5.5" fill="#67e8f9" />
+                  <circle class="bulb b1" cx="174" cy="240" r="5.5" fill="#fde047" />
+                  <circle class="bulb b3" cx="222" cy="241" r="5.5" fill="#fb7185" />
+                  <circle class="bulb b1" cx="262" cy="232" r="5.5" fill="#fde047" />
+
+                  <circle class="bulb b3" cx="114" cy="302" r="6" fill="#fb7185" />
+                  <circle class="bulb b2" cx="154" cy="312" r="6" fill="#fde047" />
+                  <circle class="bulb b1" cx="200" cy="316" r="6" fill="#67e8f9" />
+                  <circle class="bulb b3" cx="246" cy="312" r="6" fill="#fde047" />
+                  <circle class="bulb b2" cx="286" cy="302" r="6" fill="#fb7185" />
+
+                  <circle class="bulb b1" cx="98" cy="366" r="6" fill="#fde047" />
+                  <circle class="bulb b3" cx="144" cy="376" r="6" fill="#67e8f9" />
+                  <circle class="bulb b2" cx="198" cy="380" r="6" fill="#fb7185" />
+                  <circle class="bulb b1" cx="256" cy="376" r="6" fill="#fde047" />
+                  <circle class="bulb b3" cx="302" cy="366" r="6" fill="#67e8f9" />
+                </g>
+
+                <!-- Placed ornaments layer -->
+                <g id="ornamentLayer"></g>
+
+                <!-- Friend wish tags hanging on branches -->
+                <g id="wishTagLayer"></g>
+
+                <!-- Topper Star Slot -->
+                <g id="treeStarTopper" class="tree-star" transform="translate(200 62)">
+                  <circle class="star-glow" cx="0" cy="0" r="46" fill="url(#starGlowGrad)" />
+                  <polygon
+                    points="0,-24 6.5,-8.5 23,-7 10.5,4 14.5,20.5 0,11.5 -14.5,20.5 -10.5,4 -23,-7 -6.5,-8.5"
+                    fill="#f5c156"
+                    stroke="#fef9c3"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                  />
+                </g>
+              </svg>
+            </div>
+
+            <!-- Ornament Tray & Actions -->
+            <div class="decorate-panel">
+              <div class="panel-top">
+                <span class="panel-label">Hộp đồ trang trí</span>
+                <span class="count-pill"><strong id="ornamentCount">0</strong> món</span>
+              </div>
+
+              <div class="tray-grid" role="group" aria-label="Chọn món trang trí cây thông">
+                <button class="tray-btn is-selected" type="button" data-tool="bauble-red" aria-pressed="true" aria-label="Quả châu đỏ">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <rect x="14" y="6" width="8" height="4" rx="1" fill="#f5c156" />
+                    <circle cx="18" cy="20" r="11" fill="#dc2626" />
+                    <circle cx="14" cy="16" r="3" fill="#fecaca" opacity="0.8" />
+                  </svg>
+                  <span>Châu đỏ</span>
+                </button>
+                <button class="tray-btn" type="button" data-tool="bauble-gold" aria-pressed="false" aria-label="Quả châu vàng">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <rect x="14" y="6" width="8" height="4" rx="1" fill="#b45309" />
+                    <circle cx="18" cy="20" r="11" fill="#f5c156" />
+                    <circle cx="14" cy="16" r="3" fill="#fef9c3" opacity="0.85" />
+                  </svg>
+                  <span>Châu vàng</span>
+                </button>
+                <button class="tray-btn" type="button" data-tool="bauble-ice" aria-pressed="false" aria-label="Quả châu xanh băng">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <rect x="14" y="6" width="8" height="4" rx="1" fill="#f5c156" />
+                    <circle cx="18" cy="20" r="11" fill="#38bdf8" />
+                    <circle cx="14" cy="16" r="3" fill="#e0f2fe" opacity="0.85" />
+                  </svg>
+                  <span>Châu băng</span>
+                </button>
+                <button class="tray-btn" type="button" data-tool="bell" aria-pressed="false" aria-label="Chuông vàng">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <path d="M9 26 C10 13 13 9 18 9 C23 9 26 13 27 26 Z" fill="#fbbf24" />
+                    <ellipse cx="18" cy="26" rx="10" ry="3" fill="#d97706" />
+                    <circle cx="18" cy="29" r="2.6" fill="#fef08a" />
+                  </svg>
+                  <span>Chuông</span>
+                </button>
+                <button class="tray-btn" type="button" data-tool="candy" aria-pressed="false" aria-label="Kẹo gậy">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <path d="M14 13 C14 7 23 7 23 14 L23 29" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+                    <path d="M14 13 C14 7 23 7 23 14 L23 29" fill="none" stroke="#dc2626" stroke-width="5" stroke-dasharray="4 4" stroke-linecap="round" />
+                  </svg>
+                  <span>Kẹo gậy</span>
+                </button>
+                <button class="tray-btn" type="button" data-tool="lights" aria-pressed="false" aria-label="Bật hoặc tắt dây đèn nháy">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <path d="M4 14 Q18 28 32 14" fill="none" stroke="#fef08a" stroke-width="2.5" />
+                    <circle cx="10" cy="19" r="4" fill="#fb7185" />
+                    <circle cx="18" cy="22" r="4" fill="#fde047" />
+                    <circle cx="26" cy="19" r="4" fill="#67e8f9" />
+                  </svg>
+                  <span>Đèn nháy</span>
+                </button>
+                <button class="tray-btn tray-btn--star" type="button" data-tool="star" aria-pressed="false" aria-label="Đặt ngôi sao lên đỉnh cây">
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <polygon points="18,4 22,14 32,14.5 24,21 26.5,31 18,25.5 9.5,31 12,21 4,14.5 14,14" fill="#f5c156" />
+                  </svg>
+                  <span>Ngôi sao</span>
+                </button>
+              </div>
+
+              <div class="panel-actions">
+                <button id="undoDecorateBtn" class="btn btn--soft" type="button" disabled>Hoàn tác</button>
+                <button id="resetDecorateBtn" class="btn btn--soft" type="button">Làm mới</button>
+              </div>
+
+              <div class="wish-cta-box">
+                <p>Bạn cũng muốn gửi lại một điều ước ấm áp?</p>
+                <button id="openWishFormBtn" class="btn btn--crimson btn--full" type="button">
+                  <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="2" />
+                    <path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                  </svg>
+                  <span>Gửi lời chúc của bạn</span>
+                </button>
+              </div>
+
+              <button id="reopenCardBtn" class="link-quiet" type="button">
+                Đọc lại tấm thiệp Giáng sinh
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================================================================
+         CẢNH 3: TẤM THIỆP LỜI CHÚC & POLAROID (MODAL - CHỈ ĐỌC)
+         ================================================================ -->
+    <dialog id="cardDialog" class="story-dialog card-dialog" aria-labelledby="cardTitle">
+      <div class="card-sheet">
+        <button id="closeCardBtn" class="dialog-close" type="button" aria-label="Đóng tấm thiệp">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
         </button>
-        <button id="musicResetBtn" class="link-btn" type="button" hidden>Về nhạc gốc</button>
-      </div>
 
-      <p id="musicError" class="music-error" role="alert" hidden></p>
-      <p id="musicNote" class="music-note">
-        Chọn hoặc kéo thả file .mp3 từ máy để nghe tạm (tải lại trang sẽ về nhạc mặc định).
-      </p>
-    </aside>
-
-    <!-- Mobile Portrait Quick-Pan Navigation -->
-    <nav class="zone-nav" aria-label="Chuyển góc nhìn cảnh Giáng sinh">
-      <button class="zone-btn" type="button" data-zone="left">Nhà Noel</button>
-      <button class="zone-btn is-active" type="button" data-zone="center">Cây Thông</button>
-      <button class="zone-btn" type="button" data-zone="right">Tuần Lộc</button>
-    </nav>
-
-    <!-- Read-Only Gift Letter Modal -->
-    <dialog id="letterDialog" class="letter-dialog" aria-labelledby="letterTitle">
-      <article class="letter-card">
-        <header class="letter-header">
-          <div class="letter-badge-wrap">
-            <span id="letterRibbonDot" class="ribbon-dot" aria-hidden="true"></span>
-            <span id="letterGiftLabel" class="letter-gift-label">Hộp Đỏ</span>
+        <div class="card-grid">
+          <div class="card-text-col">
+            <p class="card-eyebrow">Gửi riêng đến bạn</p>
+            <h2 id="cardTitle" class="card-title">Merry Christmas!</h2>
+            <div id="cardWishBody" class="card-body"></div>
+            <div class="card-meta-row">
+              <button id="skipTypeBtn" class="link-card" type="button" hidden>Hiện hết lời chúc</button>
+              <p id="cardSignature" class="card-signature"></p>
+            </div>
           </div>
-          <span id="letterCounter" class="letter-counter">1 / 5</span>
-        </header>
 
-        <h2 id="letterTitle" class="letter-title">Lời chúc</h2>
-        <div id="letterBody" class="letter-body"></div>
-        <p id="letterFrom" class="letter-from">— Ông già Noel</p>
+          <!-- Tilted Polaroid Frame -->
+          <figure class="polaroid-frame">
+            <span class="polaroid-tape" aria-hidden="true"></span>
+            <div class="polaroid-media">
+              <img id="polaroidPhoto" alt="Ảnh kỷ niệm Giáng sinh" hidden />
+              <!-- Default Storybook SVG Christmas Tree illustration inside Polaroid -->
+              <svg id="polaroidSvg" viewBox="0 0 220 220" role="img" aria-label="Minh họa cây thông Noel rực rỡ">
+                <rect width="220" height="220" fill="#102247" />
+                <circle cx="176" cy="40" r="22" fill="#fef3c7" opacity="0.92" />
+                <circle cx="44" cy="36" r="2" fill="#fff" />
+                <circle cx="76" cy="24" r="1.8" fill="#fef08a" />
+                <circle cx="122" cy="34" r="2.2" fill="#fff" />
+                <circle cx="28" cy="78" r="1.6" fill="#e0f2fe" />
+                <circle cx="188" cy="96" r="1.8" fill="#fff" />
+                <path d="M0 180 Q110 154 220 180 L220 220 L0 220 Z" fill="#eaf2fb" />
+                <rect x="98" y="168" width="24" height="28" rx="2" fill="#6b3d1e" />
+                <polygon points="110,48 64,126 156,126" fill="#1c6452" />
+                <polygon points="110,78 48,176 172,176" fill="#145242" />
+                <circle cx="110" cy="44" r="12" fill="#fde047" opacity="0.28" />
+                <polygon points="110,32 114,41 123,41 116,47 118,56 110,51 102,56 104,47 97,41 106,41" fill="#f5c156" />
+                <circle cx="94" cy="98" r="5" fill="#dc2626" />
+                <circle cx="126" cy="108" r="5" fill="#f5c156" />
+                <circle cx="80" cy="144" r="6" fill="#38bdf8" />
+                <circle cx="112" cy="136" r="5.5" fill="#dc2626" />
+                <circle cx="142" cy="150" r="6" fill="#fde047" />
+                <rect x="64" y="182" width="26" height="20" rx="2" fill="#b91c1c" />
+                <rect x="75" y="182" width="4" height="20" fill="#f5c156" />
+                <rect x="132" y="180" width="24" height="22" rx="2" fill="#1d4ed8" />
+                <rect x="142" y="180" width="4" height="22" fill="#e2e8f0" />
+              </svg>
+            </div>
+            <figcaption id="polaroidCaption" class="polaroid-caption">Đêm Giáng Sinh 2026</figcaption>
+          </figure>
+        </div>
 
-        <footer class="letter-footer">
-          <div class="letter-nav-btns">
-            <button id="prevGiftBtn" class="parchment-btn" type="button" aria-label="Mở hộp quà trước">
-              <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M10 3v2H8v2H6v2h2v2h2v2h2V3h-2z" fill="currentColor" />
-              </svg>
-              <span>Trước</span>
-            </button>
-            <button id="nextGiftBtn" class="parchment-btn" type="button" aria-label="Mở hộp quà tiếp theo">
-              <span>Tiếp</span>
-              <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M6 3v2h2v2h2v2H8v2H6v2H4V3h2z" fill="currentColor" />
-              </svg>
-            </button>
-          </div>
-          <button id="closeLetterBtn" class="parchment-btn parchment-btn--primary" type="button">
-            Đóng thư
+        <div class="card-footer">
+          <button id="goDecorateBtn" class="btn btn--crimson" type="button">
+            <span>Trang trí cây thông ngoài sân</span>
+            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
-        </footer>
-      </article>
+        </div>
+      </div>
     </dialog>
 
-    <noscript>
-      <div class="noscript-banner">
-        Vui lòng bật JavaScript để khám phá cảnh Giáng sinh pixel và mở các hộp quà lời chúc.
+    <!-- ================================================================
+         HỘP THOẠI: GỬI LỜI CHÚC CỦA BẠN (BẠN BÈ GỬI NGƯỢC LẠI)
+         ================================================================ -->
+    <dialog id="wishDialog" class="story-dialog small-dialog" aria-labelledby="wishDialogTitle">
+      <div class="card-sheet small-sheet">
+        <button id="closeWishDialogBtn" class="dialog-close" type="button" aria-label="Đóng hộp gửi lời chúc">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <h2 id="wishDialogTitle" class="small-title">Gửi lời chúc của bạn</h2>
+        <p class="small-desc">Lời chúc sẽ được treo thành thẻ lên cây thông và tạo một đường link để bạn gửi lại cho mình!</p>
+
+        <form id="wishForm" class="wish-form" novalidate>
+          <label class="field">
+            <span>Tên của bạn</span>
+            <input id="wishNameInput" type="text" maxlength="40" placeholder="Ví dụ: Minh Anh" required />
+          </label>
+          <label class="field">
+            <span>Lời chúc Giáng sinh</span>
+            <textarea id="wishMessageInput" rows="3" maxlength="240" placeholder="Chúc bạn một mùa Giáng sinh an lành và thật nhiều niềm vui..." required></textarea>
+          </label>
+          <p id="wishFormError" class="form-error" role="alert" hidden></p>
+          <button class="btn btn--crimson btn--full" type="submit">Treo lên cây &amp; tạo link gửi lại</button>
+        </form>
+
+        <div id="wishShareBox" class="share-box" hidden>
+          <p class="share-ok">Đã treo lời chúc lên cây thông! Gửi đường link này lại cho mình nhé:</p>
+          <input id="wishShareInput" type="text" readonly aria-label="Đường link lời chúc của bạn" />
+          <button id="copyWishLinkBtn" class="btn btn--gold btn--full" type="button">Sao chép link gửi lại</button>
+          <p id="copyFeedback" class="copy-feedback" role="status" hidden></p>
+        </div>
       </div>
-    </noscript>
+    </dialog>
+
+    <!-- ================================================================
+         HỘP THOẠI: ĐỌC LỜI CHÚC TRÊN THẺ CÂY THÔNG / LINK GỬI LẠI
+         ================================================================ -->
+    <dialog id="readWishDialog" class="story-dialog small-dialog" aria-labelledby="readWishFrom">
+      <div class="card-sheet small-sheet">
+        <button id="closeReadWishBtn" class="dialog-close" type="button" aria-label="Đóng lời chúc">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </button>
+        <p class="card-eyebrow">Thẻ lời chúc từ</p>
+        <h2 id="readWishFrom" class="small-title">Người bạn</h2>
+        <p id="readWishBody" class="read-wish-body"></p>
+        <button id="okReadWishBtn" class="btn btn--crimson btn--full" type="button">Đóng lại</button>
+      </div>
+    </dialog>
 
     <script type="module" src="./app.js"></script>
   </body>
