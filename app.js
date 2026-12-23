@@ -31,6 +31,7 @@ const finaleCanvas = document.getElementById('finaleCanvas');
 const snowCurtainCanvas = document.getElementById('snowCurtainCanvas');
 const pixelEnvelopeStage = document.getElementById('pixelEnvelopeStage');
 const envelopeTrigger = document.getElementById('envelopeTrigger');
+const envelopeKicker = document.getElementById('envelopeKicker');
 const openEnvelopeBtn = document.getElementById('openEnvelopeBtn');
 const replayFromEnvelopeBtn = document.getElementById('replayFromEnvelopeBtn');
 
@@ -42,8 +43,30 @@ const statusNotice = document.getElementById('statusNotice');
 let isInFinale = false;
 let isExploding = false;
 let tapHideTimer = null;
-let wobbleTimer = null;
+let autoTimers = [];
 let lastLyricKey = '';
+
+function scheduleAuto(fn, delayMs) {
+  const id = window.setTimeout(() => {
+    autoTimers = autoTimers.filter((item) => item !== id);
+    fn();
+  }, delayMs);
+  autoTimers.push(id);
+  return id;
+}
+
+function clearAutoTimers() {
+  for (let i = 0; i < autoTimers.length; i += 1) {
+    window.clearTimeout(autoTimers[i]);
+  }
+  autoTimers = [];
+}
+
+function prefersReducedMotion() {
+  return Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+}
 
 function showNotice(msg) {
   statusNotice.textContent = msg;
@@ -126,13 +149,6 @@ function clearTapTimer() {
   }
 }
 
-function clearWobbleTimer() {
-  if (wobbleTimer !== null) {
-    window.clearTimeout(wobbleTimer);
-    wobbleTimer = null;
-  }
-}
-
 function showTapControlsTemporarily() {
   tapControls.hidden = false;
   clearTapTimer();
@@ -173,7 +189,7 @@ function enterFinale() {
   isInFinale = true;
   isExploding = false;
   clearTapTimer();
-  clearWobbleTimer();
+  clearAutoTimers();
   video.pause();
   playerHud.hidden = true;
   tapControls.hidden = true;
@@ -182,7 +198,7 @@ function enterFinale() {
   cardLetter.hidden = true;
   cardLetter.classList.remove('is-revealing');
   pixelEnvelopeStage.hidden = true;
-  pixelEnvelopeStage.classList.remove('is-descending', 'is-wobbling', 'is-exploding');
+  pixelEnvelopeStage.classList.remove('is-rising', 'is-wobbling', 'is-opening', 'is-exploding');
 
   snowCurtain.play({
     onMidpoint() {
@@ -192,31 +208,55 @@ function enterFinale() {
       finaleScene.start();
     },
     onComplete() {
+      if (prefersReducedMotion()) {
+        // Open greeting card automatically without jarring bounce/flash
+        cardLetter.hidden = false;
+        cardLetter.classList.add('is-revealing');
+        cardLetter.focus();
+        return;
+      }
+
+      // Automatic ~2.4s sequence: spring up -> wobble -> flip flap & peek -> fireworks -> open!
+      envelopeKicker.textContent = 'Đang mở món quà Giáng sinh...';
       pixelEnvelopeStage.hidden = false;
       void pixelEnvelopeStage.offsetWidth;
-      pixelEnvelopeStage.classList.add('is-descending');
-      // Begin playful wobble once the descent settles
-      wobbleTimer = window.setTimeout(() => {
-        if (isInFinale && !pixelEnvelopeStage.hidden && !isExploding) {
-          pixelEnvelopeStage.classList.add('is-wobbling');
-        }
-      }, 1320);
+      pixelEnvelopeStage.classList.add('is-rising');
+
+      scheduleAuto(() => {
+        if (!isInFinale || isExploding) return;
+        pixelEnvelopeStage.classList.add('is-wobbling');
+      }, 820);
+
+      scheduleAuto(() => {
+        if (!isInFinale || isExploding) return;
+        pixelEnvelopeStage.classList.remove('is-wobbling');
+        pixelEnvelopeStage.classList.add('is-opening');
+      }, 1450);
+
+      scheduleAuto(() => {
+        if (!isInFinale || isExploding) return;
+        openEnvelopeWithFireworks();
+      }, 1950);
     },
   });
 }
 
 function openEnvelopeWithFireworks() {
   if (isExploding || !cardLetter.hidden) return;
+  clearAutoTimers();
   isExploding = true;
-  clearWobbleTimer();
   pixelEnvelopeStage.classList.remove('is-wobbling');
-  pixelEnvelopeStage.classList.add('is-exploding');
+  pixelEnvelopeStage.classList.add('is-opening');
   playFireworkChime(video.muted);
 
-  window.setTimeout(() => {
+  scheduleAuto(() => {
+    pixelEnvelopeStage.classList.add('is-exploding');
+  }, 60);
+
+  scheduleAuto(() => {
     pixelEnvelopeStage.hidden = true;
-    pixelEnvelopeStage.classList.remove('is-exploding');
-  }, 160);
+    pixelEnvelopeStage.classList.remove('is-rising', 'is-opening', 'is-exploding');
+  }, 220);
 
   fireworks.burst({
     onReveal() {
@@ -236,7 +276,7 @@ function replayFilm() {
   isInFinale = false;
   isExploding = false;
   clearTapTimer();
-  clearWobbleTimer();
+  clearAutoTimers();
   snowCurtain.cancel();
   fireworks.cancel();
   finaleScene.stop();
@@ -244,7 +284,7 @@ function replayFilm() {
   cardLetter.hidden = true;
   cardLetter.classList.remove('is-revealing');
   pixelEnvelopeStage.hidden = true;
-  pixelEnvelopeStage.classList.remove('is-descending', 'is-wobbling', 'is-exploding');
+  pixelEnvelopeStage.classList.remove('is-rising', 'is-wobbling', 'is-opening', 'is-exploding');
   videoLayer.hidden = false;
   playerHud.hidden = false;
   tapControls.hidden = true;
@@ -313,11 +353,13 @@ envelopeTrigger.addEventListener('click', openEnvelopeWithFireworks);
 openEnvelopeBtn.addEventListener('click', openEnvelopeWithFireworks);
 
 closeLetterBtn.addEventListener('click', () => {
+  clearAutoTimers();
   isExploding = false;
   cardLetter.hidden = true;
   cardLetter.classList.remove('is-revealing');
+  envelopeKicker.textContent = 'Bấm vào lá thư để mở lại nhé!';
   pixelEnvelopeStage.hidden = false;
-  pixelEnvelopeStage.classList.remove('is-descending', 'is-exploding');
+  pixelEnvelopeStage.classList.remove('is-rising', 'is-opening', 'is-exploding');
   pixelEnvelopeStage.classList.add('is-wobbling');
   envelopeTrigger.focus();
 });

@@ -132,21 +132,34 @@
 
             <!-- Outer gold & dark pixel border -->
             <rect x="6" y="10" width="52" height="32" fill="#E8A838" />
-            <rect x="8" y="12" width="48" height="28" fill="#8F1F1D" />
+            <rect x="8" y="12" width="48" height="28" fill="#6E1818" />
 
-            <!-- Crimson envelope body -->
-            <rect x="9" y="13" width="46" height="26" fill="#B82E2A" />
-            <!-- Side fold shading -->
+            <!-- Peeking cream letter sheet (slides upward when envelope opens) -->
+            <g class="envelope-peek-sheet">
+              <rect x="12" y="14" width="40" height="22" fill="#FBF5E6" />
+              <rect x="12" y="14" width="40" height="2" fill="#E8D8B8" />
+              <rect x="16" y="18" width="16" height="2" fill="#D93829" />
+              <rect x="16" y="22" width="32" height="1" fill="#A89880" />
+              <rect x="16" y="25" width="26" height="1" fill="#A89880" />
+              <rect x="16" y="28" width="22" height="1" fill="#235C42" />
+            </g>
+
+            <!-- Front crimson envelope pocket -->
+            <rect x="9" y="22" width="46" height="17" fill="#B82E2A" />
+            <polygon points="9,13 32,26 9,39" fill="#A82C2C" />
+            <polygon points="55,13 32,26 55,39" fill="#9E2422" />
             <rect x="9" y="37" width="46" height="2" fill="#7C1B19" />
 
             <!-- Bottom triangular folds -->
-            <polygon points="9,39 32,23 55,39" fill="#A22623" />
+            <polygon points="9,39 32,23 55,39" fill="#B82E2A" />
             <polygon points="9,39 10,39 32,24 54,39 55,39 32,22" fill="#6E1818" />
 
-            <!-- Top flap (gold trim + rich red) -->
-            <polygon points="8,12 56,12 32,29" fill="#E8A838" />
-            <polygon points="10,13 54,13 32,27" fill="#D93829" />
-            <polygon points="13,14 51,14 32,25" fill="#E44838" />
+            <!-- Top flap (flips upward around hinge y=12 on .is-opening) -->
+            <g class="envelope-flap-group">
+              <polygon points="8,12 56,12 32,29" fill="#E8A838" />
+              <polygon points="10,13 54,13 32,27" fill="#D93829" />
+              <polygon points="13,14 51,14 32,25" fill="#E44838" />
+            </g>
 
             <!-- Pixel holly leaves & berries (top-left & top-right corners) -->
             <rect x="8" y="8" width="5" height="3" fill="#235C42" />
@@ -159,17 +172,19 @@
             <rect x="52" y="9" width="2" height="2" fill="#D93829" />
             <rect x="49" y="10" width="2" height="2" fill="#F05242" />
 
-            <!-- Wax seal in center -->
-            <rect x="27" y="21" width="10" height="10" fill="#7C1B19" />
-            <rect x="28" y="20" width="8" height="12" fill="#7C1B19" />
-            <rect x="28" y="21" width="8" height="10" fill="#E8A838" />
-            <rect x="29" y="22" width="6" height="8" fill="#B82E2A" />
-            <rect x="31" y="23" width="2" height="6" fill="#FCE078" />
-            <rect x="30" y="25" width="4" height="2" fill="#FCE078" />
+            <!-- Wax seal in center (pops off as flap opens) -->
+            <g class="envelope-seal-group">
+              <rect x="27" y="21" width="10" height="10" fill="#7C1B19" />
+              <rect x="28" y="20" width="8" height="12" fill="#7C1B19" />
+              <rect x="28" y="21" width="8" height="10" fill="#E8A838" />
+              <rect x="29" y="22" width="6" height="8" fill="#B82E2A" />
+              <rect x="31" y="23" width="2" height="6" fill="#FCE078" />
+              <rect x="30" y="25" width="4" height="2" fill="#FCE078" />
+            </g>
           </svg>
           </button>
 
-          <p class="envelope-kicker">Bấm vào lá thư để mở nhé!</p>
+          <p id="envelopeKicker" class="envelope-kicker">Đang mở món quà Giáng sinh...</p>
           <button id="openEnvelopeBtn" class="pixel-btn pixel-btn--gold" type="button">
             Chạm để mở thư
           </button>
@@ -186,6 +201,19 @@
           ==================================================================
         -->
         <article id="cardLetter" class="letter-paper" hidden tabindex="-1">
+          <!-- Twinkling pixel holiday lights along top border -->
+          <div class="letter-lights" aria-hidden="true">
+            <span class="l-bulb l-bulb--red"></span>
+            <span class="l-bulb l-bulb--gold"></span>
+            <span class="l-bulb l-bulb--green"></span>
+            <span class="l-bulb l-bulb--blue"></span>
+            <span class="l-bulb l-bulb--red"></span>
+            <span class="l-bulb l-bulb--gold"></span>
+            <span class="l-bulb l-bulb--green"></span>
+            <span class="l-bulb l-bulb--blue"></span>
+            <span class="l-bulb l-bulb--red"></span>
+          </div>
+
           <!-- 2D Pixel holly corners -->
           <svg class="holly-corner holly-corner--tl" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
             <rect x="2" y="4" width="6" height="4" fill="#235C42" />

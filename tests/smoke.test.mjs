@@ -106,6 +106,11 @@ for (const required of [
   'id="finaleCanvas"',
   'id="snowCurtainCanvas"',
   'id="envelopeTrigger"',
+  'envelope-flap-group',
+  'envelope-seal-group',
+  'envelope-peek-sheet',
+  'letter-lights',
+  'l-bulb',
   'id="cardLetter"',
   'SỬA NỘI DUNG THIỆP CHÚC MỪNG NGAY TẠI ĐÂY',
 ]) {
@@ -123,6 +128,7 @@ for (const sym of [
   '_drawSnowman',
   '_drawJoyfulReindeer',
   '_drawGingerbread',
+  '_drawAmbientFireworks',
   'PixelFireworksBurst',
   'playFireworkChime',
 ]) {
@@ -131,9 +137,23 @@ for (const sym of [
 
 // --- styles.css & app.js safety ---
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-for (const required of ['100dvh', 'safe-area-inset', 'object-fit: cover;', 'envelopeWobble', 'lineReveal']) {
+for (const required of [
+  '100dvh',
+  'safe-area-inset',
+  'object-fit: cover;',
+  'envelopeRiseFromBottom',
+  'sealPop',
+  'letterFloat',
+  'bulbTwinkle',
+  'titleShimmer',
+  'envelopeWobble',
+  'lineReveal',
+]) {
   assert.ok(css.includes(required), `styles.css missing: ${required}`);
 }
-assert.ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes("toggleAttribute('hidden'"));
+const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+for (const required of ["toggleAttribute('hidden'", 'scheduleAuto', 'clearAutoTimers', 'is-rising', 'is-opening']) {
+  assert.ok(appJs.includes(required), `app.js missing: ${required}`);
+}
 
 console.log('PASS: Synced lyrics, aurora, animated characters, wobbling envelope & pixel fireworks tests passed');

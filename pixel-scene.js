@@ -266,6 +266,11 @@ export class PixelFinaleScene {
     // 5. Santa sleigh & Rudolph gliding across the aurora sky!
     this._drawSantaSleigh(ctx, t);
 
+    // 5b. Occasional delicate ambient pixel fireworks high in the aurora sky
+    if (!this.reducedMotion) {
+      this._drawAmbientFireworks(ctx, t);
+    }
+
     // 6. Far rolling snowy hills behind the mansion
     for (let x = 0; x < SCENE_WIDTH; x += 1) {
       const hillY = 216 - Math.round(Math.sin(x * 0.032 + 0.5) * 10 + Math.cos(x * 0.06) * 4);
@@ -453,6 +458,33 @@ export class PixelFinaleScene {
         px(ctx, dx + 9, dy - 1, 1, 1, 'rgba(255,77,77,0.45)');
       }
     }
+  }
+
+  _drawAmbientFireworks(ctx, t) {
+    const spots = [
+      [38, 72, '#FCE078'],
+      [142, 86, '#34D399'],
+      [90, 62, '#F472B6'],
+    ];
+    const cycle = 4.5;
+    const idx = Math.floor(t / cycle) % spots.length;
+    const localT = t % cycle;
+    if (localT > 1.35) return;
+
+    const [fx, fy, col] = spots[idx];
+    const progress = localT / 1.35;
+    const alpha = Math.max(0, (1 - progress) * 0.72);
+    const radius = Math.round(progress * 20);
+    const rays = 12;
+
+    ctx.globalAlpha = alpha;
+    for (let i = 0; i < rays; i += 1) {
+      const ang = (i / rays) * Math.PI * 2;
+      const sx = fx + Math.round(Math.cos(ang) * radius);
+      const sy = fy + Math.round(Math.sin(ang) * radius + progress * progress * 8);
+      px(ctx, sx, sy, i % 3 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1, i % 2 === 0 ? col : '#FFFFFF');
+    }
+    ctx.globalAlpha = 1;
   }
 
   _drawSnowman(ctx, cx, baseY, t) {
