@@ -74,6 +74,47 @@ export function createFireworkParticles(originX, originY, count = 64, seed = 122
   return particles;
 }
 
+export function createCelebrationProps(originX = 90, originY = 148, count = 10, seed = 777) {
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0xffffffff;
+  };
+  const props = [];
+  for (let i = 0; i < count; i += 1) {
+    const spread = (i / Math.max(1, count - 1) - 0.5) * 1.45;
+    props.push({
+      kind: i % 2 === 0 ? 'candy' : 'star',
+      x: originX + (rand() - 0.5) * 18,
+      y: originY,
+      vx: Math.sin(spread) * (42 + rand() * 34),
+      vy: -(68 + rand() * 44),
+      rot: rand() * Math.PI * 2,
+      vrot: (rand() - 0.5) * 7,
+      life: 0,
+      maxLife: 1.45 + rand() * 0.4,
+    });
+  }
+  return props;
+}
+
+function drawCandyCaneProp(ctx, x, y, flip) {
+  const dir = flip ? -1 : 1;
+  px(ctx, x, y, 2, 7, '#FFFFFF');
+  px(ctx, x, y + 1, 2, 1, '#D93829');
+  px(ctx, x, y + 3, 2, 1, '#D93829');
+  px(ctx, x, y + 5, 2, 1, '#D93829');
+  px(ctx, x + dir * 2, y - 1, 2, 2, '#D93829');
+  px(ctx, x + dir * 3, y + 1, 1, 2, '#FFFFFF');
+}
+
+function drawPixelStarProp(ctx, x, y) {
+  px(ctx, x, y - 2, 1, 5, '#FCE078');
+  px(ctx, x - 2, y, 5, 1, '#FCE078');
+  px(ctx, x - 1, y - 1, 3, 3, '#FFF7C2');
+  px(ctx, x, y, 1, 1, '#FFFFFF');
+}
+
 function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -125,7 +166,7 @@ const STARS = [
  * decorated tree, waving snowman, hopping reindeer & gingerbread buddy, falling snow.
  */
 export class PixelFinaleScene {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.canvas.width = SCENE_WIDTH;
     this.canvas.height = SCENE_HEIGHT;
@@ -143,10 +184,8 @@ export class PixelFinaleScene {
     // Start at t = 4.8 so Santa & Rudolph are already gliding visibly across the aurora sky on frame 1
     this.elapsed = 4.8;
     this.active = false;
-    this.reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Controlled explicitly by SETTINGS.reduceMotion (never auto-freeze on Windows OS flag)
+    this.reducedMotion = Boolean(options.reduceMotion);
 
     this._onVisibility = () => {
       if (document.hidden && this.rafId !== null) {
@@ -738,13 +777,14 @@ export class PixelFinaleScene {
  * and parts to reveal the Aurora + Home Alone 2D pixel finale scene.
  */
 export class PixelSnowCurtain {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.canvas.width = SCENE_WIDTH;
     this.canvas.height = SCENE_HEIGHT;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
     this.rafId = null;
+    this.reducedMotion = Boolean(options.reduceMotion);
   }
 
   cancel() {
@@ -760,12 +800,7 @@ export class PixelSnowCurtain {
     claimOverlayCanvas();
     activeOverlayCancel = () => this.cancel();
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reducedMotion) {
+    if (this.reducedMotion) {
       activeOverlayCancel = null;
       if (typeof onMidpoint === 'function') onMidpoint();
       if (typeof onComplete === 'function') onComplete();
@@ -823,13 +858,14 @@ export class PixelSnowCurtain {
  * Multi-burst 2D Pixel Art Fireworks Explosion triggered when tapping the envelope.
  */
 export class PixelFireworksBurst {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.canvas.width = SCENE_WIDTH;
     this.canvas.height = SCENE_HEIGHT;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
     this.rafId = null;
+    this.reducedMotion = Boolean(options.reduceMotion);
   }
 
   cancel() {
@@ -845,23 +881,20 @@ export class PixelFireworksBurst {
     claimOverlayCanvas();
     activeOverlayCancel = () => this.cancel();
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+    const reducedMotion = this.reducedMotion;
     this.canvas.hidden = false;
     const waves = reducedMotion
-      ? [{ delay: 0, fired: false, x: 90, y: 120, count: 48, seed: 1225 }]
+      ? [{ delay: 0, fired: false, x: 90, y: 120, count: 44, seed: 1225 }]
       : [
-          { delay: 0, fired: false, x: 90, y: 120, count: 72, seed: 1225 },
-          { delay: 180, fired: false, x: 46, y: 92, count: 44, seed: 1990 },
-          { delay: 320, fired: false, x: 134, y: 98, count: 44, seed: 2026 },
+          { delay: 0, fired: false, x: 90, y: 126, count: 72, seed: 1225 },
+          { delay: 160, fired: false, x: 46, y: 92, count: 44, seed: 1990 },
+          { delay: 300, fired: false, x: 134, y: 98, count: 44, seed: 2026 },
         ];
     const particles = [];
+    const props = reducedMotion ? [] : createCelebrationProps(90, 148, 10, 777);
     let revealFired = false;
-    const revealMs = reducedMotion ? 360 : 420;
-    const totalMs = reducedMotion ? 1150 : 1750;
+    const revealMs = reducedMotion ? 260 : 380;
+    const totalMs = reducedMotion ? 1050 : 1850;
     const startTime = performance.now();
     let lastTime = startTime;
 
@@ -887,9 +920,8 @@ export class PixelFireworksBurst {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
 
-      // Brief warm central flash on initial pop (skipped under reduced motion)
       if (!reducedMotion && elapsed < 160) {
-        const flashAlpha = (1 - elapsed / 160) * 0.5;
+        const flashAlpha = (1 - elapsed / 160) * 0.45;
         ctx.fillStyle = `rgba(255, 244, 198, ${flashAlpha.toFixed(2)})`;
         ctx.fillRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
       }
@@ -917,9 +949,32 @@ export class PixelFireworksBurst {
         ctx.fillRect(Math.round(pt.prevX), Math.round(pt.prevY), 1, 1);
         ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
       }
+
+      // Tumbling 2D Pixel Candy Canes & Golden Stars erupting from the gift box!
+      for (let i = props.length - 1; i >= 0; i -= 1) {
+        const pr = props[i];
+        pr.life += dt;
+        if (pr.life >= pr.maxLife) {
+          props.splice(i, 1);
+          continue;
+        }
+        pr.vx *= 0.985;
+        pr.vy += 118 * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.rot += pr.vrot * dt;
+
+        const left = 1 - pr.life / pr.maxLife;
+        ctx.globalAlpha = Math.min(1, left * 1.4);
+        if (pr.kind === 'candy') {
+          drawCandyCaneProp(ctx, Math.round(pr.x), Math.round(pr.y), Math.sin(pr.rot) > 0);
+        } else {
+          drawPixelStarProp(ctx, Math.round(pr.x), Math.round(pr.y));
+        }
+      }
       ctx.globalAlpha = 1;
 
-      if (elapsed < totalMs || particles.length > 0) {
+      if (elapsed < totalMs || particles.length > 0 || props.length > 0) {
         this.rafId = window.requestAnimationFrame(frame);
       } else {
         this.rafId = null;
@@ -936,16 +991,10 @@ export class PixelFireworksBurst {
 
 /**
  * Subtle synthesized 8-bit firework pop + festive chime via Web Audio API.
- * Safe no-op when muted, unsupported, or under prefers-reduced-motion.
+ * Safe no-op when muted, unsupported, or explicit reduceMotion is true.
  */
-export function playFireworkChime(muted = false) {
-  if (muted) return;
-  if (
-    typeof window === 'undefined' ||
-    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  ) {
-    return;
-  }
+export function playFireworkChime(muted = false, reduceMotion = false) {
+  if (muted || reduceMotion || typeof window === 'undefined') return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
 

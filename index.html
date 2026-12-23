@@ -6,22 +6,21 @@
     <meta name="theme-color" content="#060B18" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Món Quà Giáng Sinh 16-Bit</title>
+    <title>Giáng Sinh 16-Bit</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Press+Start+2P&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=20261224" />
   </head>
   <body>
     <main class="stage-shell" id="stageShell">
       <!-- =================================================================
-           GIAI ĐOẠN 1 & 2: VIDEO PIXEL ART 16-BIT TOÀN MÀN HÌNH
-           (Thông số Pixel Size, Bảng màu, FPS, Dithering, CRT chỉnh trong settings.js)
+           CHỈ HIỆN VIDEO TOÀN MÀN HÌNH (Thông số chỉnh trong settings.js)
            ================================================================= -->
-      <section id="videoLayer" class="video-layer" aria-label="Phim Giáng sinh pixel art">
+      <section id="videoLayer" class="video-layer" aria-label="Video Giáng sinh pixel art">
         <canvas id="pixelCanvas" width="144" height="256" aria-label="Màn hình video pixel art"></canvas>
         <video
           id="sourceVideo"
@@ -33,44 +32,16 @@
         <div class="crt-overlay" aria-hidden="true"></div>
       </section>
 
-      <!-- Màn mở đầu toàn màn hình để mở khóa âm thanh trên iPhone / Android -->
-      <div id="introOverlay" class="intro-overlay">
-        <div class="intro-card">
-          <svg class="pixel-gift-svg" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
-            <!-- Gold bow -->
-            <rect x="10" y="3" width="4" height="4" fill="#FCE078" />
-            <rect x="18" y="3" width="4" height="4" fill="#FCE078" />
-            <rect x="12" y="5" width="8" height="3" fill="#E8A838" />
-            <rect x="14" y="6" width="4" height="2" fill="#FFF7C2" />
-            <!-- Lid -->
-            <rect x="4" y="8" width="24" height="6" fill="#D93829" />
-            <rect x="5" y="9" width="22" height="2" fill="#F05242" />
-            <rect x="4" y="13" width="24" height="1" fill="#8F1F1D" />
-            <!-- Box body -->
-            <rect x="6" y="14" width="20" height="14" fill="#A82C2C" />
-            <rect x="6" y="14" width="2" height="14" fill="#781B1B" />
-            <rect x="24" y="14" width="2" height="14" fill="#781B1B" />
-            <rect x="6" y="26" width="20" height="2" fill="#591414" />
-            <!-- Vertical gold ribbon -->
-            <rect x="14" y="8" width="4" height="20" fill="#E8A838" />
-            <rect x="15" y="8" width="2" height="20" fill="#FCE078" />
-            <!-- Sparkles -->
-            <rect x="3" y="4" width="2" height="2" fill="#FFF7C2" />
-            <rect x="27" y="10" width="2" height="2" fill="#C2D6E8" />
-            <rect x="28" y="22" width="1" height="1" fill="#FCE078" />
+      <!-- Màn chạm mở video: duy nhất 1 nút Play nhỏ trong suốt, KHÔNG có thư -->
+      <button id="videoPlayOverlay" class="video-play-overlay" type="button" aria-label="Phát video Giáng sinh">
+        <span class="play-circle-btn" aria-hidden="true">
+          <svg class="play-triangle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <polygon points="4,2 14,8 4,14" fill="currentColor" />
           </svg>
-          <p class="intro-kicker">MERRY CHRISTMAS 1990</p>
-          <p class="intro-sub">Một món quà Giáng sinh nhỏ gửi đến bạn</p>
-          <button id="startGiftBtn" class="pixel-btn pixel-btn--crimson" type="button">
-            <svg class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-              <polygon points="4,2 14,8 4,14" fill="currentColor" />
-            </svg>
-            <span>Mở Món Quà Giáng Sinh</span>
-          </button>
-        </div>
-      </div>
+        </span>
+      </button>
 
-      <!-- HUD siêu gọn khi đang xem phim (chỉ 1 nút Loa góc trên phải; chạm để hiện nút mở thiệp) -->
+      <!-- HUD siêu gọn khi video đang phát: nút Loa + Lyrics song ngữ -->
       <div id="playerHud" class="player-hud" hidden>
         <button id="muteBtn" class="hud-icon-btn hud-mute" type="button" aria-pressed="false" aria-label="Tắt tiếng">
           <svg id="iconVolOn" class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
@@ -84,192 +55,163 @@
           </svg>
         </button>
 
-        <!-- Lời bài hát song ngữ chạy khớp theo video -->
+        <div id="pauseIndicator" class="pause-indicator" hidden aria-hidden="true">
+          <svg class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="3" y="2" width="4" height="12" fill="currentColor" />
+            <rect x="9" y="2" width="4" height="12" fill="currentColor" />
+          </svg>
+        </div>
+
         <div id="lyricsOverlay" class="lyrics-overlay" hidden aria-live="polite">
           <p id="lyricEn" class="lyric-en"></p>
           <p id="lyricVi" class="lyric-vi"></p>
         </div>
-
-        <div id="tapControls" class="tap-controls" hidden>
-          <button id="playPauseBtn" class="hud-icon-btn" type="button" aria-label="Tạm dừng video">
-            <svg id="iconPlay" class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" hidden>
-              <polygon points="4,2 14,8 4,14" fill="currentColor" />
-            </svg>
-            <svg id="iconPause" class="pixel-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-              <rect x="3" y="2" width="4" height="12" fill="currentColor" />
-              <rect x="9" y="2" width="4" height="12" fill="currentColor" />
-            </svg>
-          </button>
-          <button id="skipToCardBtn" class="tap-skip-btn" type="button">
-            Mở thiệp →
-          </button>
-        </div>
       </div>
 
       <!-- =================================================================
-           GIAI ĐOẠN 3 & 4: ĐÊM GIÁNG SINH 2D PIXEL ART (HOME ALONE) + LÁ THƯ
+           SAU KHI KẾT THÚC VIDEO: CỰC QUANG + HOẠT HOẠ + HỘP QUÀ BẬT NẮP + THIỆP MỚI
            ================================================================= -->
-      <section id="finaleLayer" class="finale-layer" hidden aria-label="Cảnh đêm Giáng sinh pixel art và thiệp chúc mừng">
+      <section id="finaleLayer" class="finale-layer" hidden aria-label="Cảnh chúc mừng Giáng sinh pixel art">
         <canvas id="finaleCanvas" width="180" height="320" aria-hidden="true"></canvas>
 
-        <!-- Phong thư 2D Pixel Art từ từ hạ xuống & lắc lư vui nhộn giữa cực quang -->
-        <div id="pixelEnvelopeStage" class="envelope-stage" hidden>
-          <button
-            id="envelopeTrigger"
-            class="envelope-trigger"
-            type="button"
-            aria-label="Bấm vào thiệp Giáng sinh để nổ pháo hoa và mở lời chúc"
-          >
-            <svg class="pixel-envelope-svg" viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">
-            <!-- Soft gold sparkle dots -->
-            <rect x="4" y="4" width="2" height="2" fill="#FCE078" class="sparkle sparkle--a" />
-            <rect x="58" y="6" width="2" height="2" fill="#FFF7C2" class="sparkle sparkle--b" />
-            <rect x="6" y="42" width="2" height="2" fill="#C2D6E8" class="sparkle sparkle--b" />
-            <rect x="57" y="40" width="2" height="2" fill="#FCE078" class="sparkle sparkle--a" />
+        <!-- Hộp quà 2D Pixel bật nảy từ dưới lên, lắc rồi tung nắp nổ pháo hoa & kẹo gậy -->
+        <div id="giftPopStage" class="gift-pop-stage" hidden aria-hidden="true">
+          <svg class="gift-pop-svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+            <rect x="8" y="10" width="2" height="2" fill="#FCE078" class="sparkle sparkle--a" />
+            <rect x="54" y="14" width="2" height="2" fill="#FFFFFF" class="sparkle sparkle--b" />
+            <rect x="6" y="48" width="2" height="2" fill="#34D399" class="sparkle sparkle--b" />
+            <rect x="56" y="46" width="2" height="2" fill="#FCE078" class="sparkle sparkle--a" />
 
-            <!-- Drop shadow -->
-            <rect x="9" y="13" width="48" height="31" fill="#060B18" opacity="0.55" />
-
-            <!-- Outer gold & dark pixel border -->
-            <rect x="6" y="10" width="52" height="32" fill="#E8A838" />
-            <rect x="8" y="12" width="48" height="28" fill="#6E1818" />
-
-            <!-- Peeking cream letter sheet (slides upward when envelope opens) -->
-            <g class="envelope-peek-sheet">
-              <rect x="12" y="14" width="40" height="22" fill="#FBF5E6" />
-              <rect x="12" y="14" width="40" height="2" fill="#E8D8B8" />
-              <rect x="16" y="18" width="16" height="2" fill="#D93829" />
-              <rect x="16" y="22" width="32" height="1" fill="#A89880" />
-              <rect x="16" y="25" width="26" height="1" fill="#A89880" />
-              <rect x="16" y="28" width="22" height="1" fill="#235C42" />
+            <!-- Box body -->
+            <g class="gift-body-group">
+              <rect x="14" y="30" width="36" height="26" fill="#060B18" opacity="0.45" />
+              <rect x="12" y="28" width="40" height="26" fill="#B82E2A" />
+              <rect x="12" y="28" width="4" height="26" fill="#8F1F1D" />
+              <rect x="48" y="28" width="4" height="26" fill="#8F1F1D" />
+              <rect x="12" y="51" width="40" height="3" fill="#6E1818" />
+              <!-- Gold ribbon cross -->
+              <rect x="28" y="28" width="8" height="26" fill="#E8A838" />
+              <rect x="30" y="28" width="4" height="26" fill="#FCE078" />
+              <rect x="12" y="39" width="40" height="5" fill="#E8A838" />
+              <rect x="12" y="40" width="40" height="2" fill="#FCE078" />
             </g>
 
-            <!-- Front crimson envelope pocket -->
-            <rect x="9" y="22" width="46" height="17" fill="#B82E2A" />
-            <polygon points="9,13 32,26 9,39" fill="#A82C2C" />
-            <polygon points="55,13 32,26 55,39" fill="#9E2422" />
-            <rect x="9" y="37" width="46" height="2" fill="#7C1B19" />
+            <!-- Lid + golden bow (flies skyward when bursting!) -->
+            <g class="gift-lid-group">
+              <rect x="18" y="10" width="10" height="8" fill="#FCE078" />
+              <rect x="20" y="12" width="6" height="4" fill="#B82E2A" />
+              <rect x="36" y="10" width="10" height="8" fill="#FCE078" />
+              <rect x="38" y="12" width="6" height="4" fill="#B82E2A" />
+              <rect x="26" y="12" width="12" height="6" fill="#E8A838" />
+              <rect x="29" y="13" width="6" height="4" fill="#FFF7C2" />
 
-            <!-- Bottom triangular folds -->
-            <polygon points="9,39 32,23 55,39" fill="#B82E2A" />
-            <polygon points="9,39 10,39 32,24 54,39 55,39 32,22" fill="#6E1818" />
-
-            <!-- Top flap (flips upward around hinge y=12 on .is-opening) -->
-            <g class="envelope-flap-group">
-              <polygon points="8,12 56,12 32,29" fill="#E8A838" />
-              <polygon points="10,13 54,13 32,27" fill="#D93829" />
-              <polygon points="13,14 51,14 32,25" fill="#E44838" />
-            </g>
-
-            <!-- Pixel holly leaves & berries (top-left & top-right corners) -->
-            <rect x="8" y="8" width="5" height="3" fill="#235C42" />
-            <rect x="11" y="6" width="4" height="3" fill="#498C57" />
-            <rect x="10" y="9" width="2" height="2" fill="#D93829" />
-            <rect x="13" y="10" width="2" height="2" fill="#F05242" />
-
-            <rect x="51" y="8" width="5" height="3" fill="#235C42" />
-            <rect x="49" y="6" width="4" height="3" fill="#498C57" />
-            <rect x="52" y="9" width="2" height="2" fill="#D93829" />
-            <rect x="49" y="10" width="2" height="2" fill="#F05242" />
-
-            <!-- Wax seal in center (pops off as flap opens) -->
-            <g class="envelope-seal-group">
-              <rect x="27" y="21" width="10" height="10" fill="#7C1B19" />
-              <rect x="28" y="20" width="8" height="12" fill="#7C1B19" />
-              <rect x="28" y="21" width="8" height="10" fill="#E8A838" />
-              <rect x="29" y="22" width="6" height="8" fill="#B82E2A" />
-              <rect x="31" y="23" width="2" height="6" fill="#FCE078" />
-              <rect x="30" y="25" width="4" height="2" fill="#FCE078" />
+              <rect x="8" y="18" width="48" height="11" fill="#D93829" />
+              <rect x="10" y="20" width="44" height="3" fill="#F05242" />
+              <rect x="8" y="27" width="48" height="2" fill="#7C1B19" />
+              <rect x="28" y="18" width="8" height="11" fill="#E8A838" />
+              <rect x="30" y="18" width="4" height="11" fill="#FCE078" />
             </g>
           </svg>
-          </button>
-
-          <p id="envelopeKicker" class="envelope-kicker">Đang mở món quà Giáng sinh...</p>
-          <button id="openEnvelopeBtn" class="pixel-btn pixel-btn--gold" type="button">
-            Chạm để mở thư
-          </button>
-          <button id="replayFromEnvelopeBtn" class="subtle-link-btn" type="button">
-            Xem lại phim
-          </button>
         </div>
 
         <!--
           ==================================================================
           SỬA NỘI DUNG THIỆP CHÚC MỪNG NGAY TẠI ĐÂY
           Chỉ cần sửa trực tiếp chữ trong các thẻ .card-to, .card-title,
-          .card-body p, .card-sign, .card-date rồi lưu và push lên GitHub.
+          .card-body p, .card-sign, .card-date rồi lưu & push lên GitHub.
           ==================================================================
         -->
-        <article id="cardLetter" class="letter-paper" hidden tabindex="-1">
-          <!-- Twinkling pixel holiday lights along top border -->
-          <div class="letter-lights" aria-hidden="true">
-            <span class="l-bulb l-bulb--red"></span>
-            <span class="l-bulb l-bulb--gold"></span>
-            <span class="l-bulb l-bulb--green"></span>
-            <span class="l-bulb l-bulb--blue"></span>
-            <span class="l-bulb l-bulb--red"></span>
-            <span class="l-bulb l-bulb--gold"></span>
-            <span class="l-bulb l-bulb--green"></span>
-            <span class="l-bulb l-bulb--blue"></span>
-            <span class="l-bulb l-bulb--red"></span>
-          </div>
-
-          <!-- 2D Pixel holly corners -->
-          <svg class="holly-corner holly-corner--tl" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-            <rect x="2" y="4" width="6" height="4" fill="#235C42" />
-            <rect x="6" y="2" width="6" height="4" fill="#498C57" />
-            <rect x="4" y="6" width="3" height="3" fill="#D93829" />
-            <rect x="8" y="6" width="2" height="2" fill="#F05242" />
+        <div id="festiveCardWrap" class="festive-card-wrap" hidden>
+          <!-- Ông già Noel 2D Pixel ló đầu & vẫy tay trên đỉnh thiệp -->
+          <svg class="santa-peeker" viewBox="0 0 72 34" shape-rendering="crispEdges" aria-hidden="true">
+            <!-- Waving right hand/arm -->
+            <g class="santa-wave-arm">
+              <rect x="52" y="16" width="8" height="5" fill="#D93829" />
+              <rect x="56" y="11" width="5" height="6" fill="#FFFFFF" />
+              <rect x="57" y="7" width="5" height="5" fill="#D93829" />
+              <rect x="56" y="8" width="2" height="3" fill="#D93829" />
+            </g>
+            <!-- Santa shoulders & red coat -->
+            <rect x="18" y="24" width="36" height="10" fill="#D93829" />
+            <rect x="33" y="24" width="6" height="10" fill="#FFFFFF" />
+            <rect x="35" y="27" width="2" height="2" fill="#1C1917" />
+            <!-- Left mitten gripping top rim -->
+            <rect x="14" y="27" width="7" height="6" fill="#B82E2A" />
+            <rect x="15" y="25" width="6" height="3" fill="#FFFFFF" />
+            <!-- Hat -->
+            <rect x="24" y="6" width="24" height="7" fill="#D93829" />
+            <rect x="28" y="3" width="16" height="4" fill="#D93829" />
+            <rect x="44" y="4" width="6" height="6" fill="#B82E2A" />
+            <rect x="49" y="7" width="6" height="6" fill="#FFFFFF" class="santa-hat-pom" />
+            <rect x="22" y="12" width="28" height="4" fill="#FFFFFF" />
+            <!-- Face & rosy cheeks -->
+            <rect x="25" y="16" width="22" height="9" fill="#FDE2C4" />
+            <rect x="29" y="18" width="3" height="3" fill="#1C1917" />
+            <rect x="40" y="18" width="3" height="3" fill="#1C1917" />
+            <rect x="30" y="18" width="1" height="1" fill="#FFFFFF" />
+            <rect x="41" y="18" width="1" height="1" fill="#FFFFFF" />
+            <rect x="26" y="21" width="4" height="2" fill="#F87171" />
+            <rect x="42" y="21" width="4" height="2" fill="#F87171" />
+            <rect x="34" y="20" width="4" height="3" fill="#EF4444" />
+            <!-- Fluffy white beard & mustache -->
+            <rect x="23" y="23" width="26" height="6" fill="#FFFFFF" />
+            <rect x="26" y="28" width="20" height="4" fill="#F2F6FA" />
+            <rect x="30" y="31" width="12" height="2" fill="#E2ECF6" />
           </svg>
-          <svg class="holly-corner holly-corner--tr" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-            <rect x="8" y="4" width="6" height="4" fill="#235C42" />
-            <rect x="4" y="2" width="6" height="4" fill="#498C57" />
-            <rect x="9" y="6" width="3" height="3" fill="#D93829" />
-            <rect x="6" y="6" width="2" height="2" fill="#F05242" />
-          </svg>
 
-          <header class="letter-head">
-            <p class="card-to reveal-line">Gửi bạn thân mến,</p>
-            <h1 class="card-title reveal-line">Merry Christmas!</h1>
-          </header>
+          <!-- Khung thiệp Retro 16-Bit viền kẹo gậy đỏ–trắng & nền sao đêm -->
+          <article id="festiveCard" class="festive-card" tabindex="-1">
+            <div class="festive-card-inner">
+              <div class="letter-lights" aria-hidden="true">
+                <span class="l-bulb l-bulb--red"></span>
+                <span class="l-bulb l-bulb--gold"></span>
+                <span class="l-bulb l-bulb--green"></span>
+                <span class="l-bulb l-bulb--blue"></span>
+                <span class="l-bulb l-bulb--red"></span>
+                <span class="l-bulb l-bulb--gold"></span>
+                <span class="l-bulb l-bulb--green"></span>
+                <span class="l-bulb l-bulb--blue"></span>
+                <span class="l-bulb l-bulb--red"></span>
+              </div>
 
-          <div class="card-body">
-            <p class="reveal-line">
-              Giữa những ngày cuối năm se lạnh, chúc bạn luôn có một ngọn đèn ấm áp để quay về,
-              một tách ca cao nóng và những nụ cười thật dịu dàng bên cạnh người thân yêu.
-            </p>
-            <p class="reveal-line">
-              Cảm ơn bạn vì đã luôn kiên nhẫn, chân thành và cố gắng thật nhiều suốt một năm qua.
-              Như những khung hình Giáng sinh cũ năm 1990, mong mọi điều bình yên và rộn ràng nhất
-              sẽ luôn gõ cửa nhà bạn.
-            </p>
-            <p class="reveal-line">
-              Chúc bạn một mùa lễ hội an lành, thật nhiều sức khỏe và một năm mới ngập tràn ánh sáng!
-            </p>
-          </div>
+              <header class="card-head">
+                <p class="card-to reveal-line">Gửi bạn thân mến,</p>
+                <h1 class="card-title reveal-line">MERRY CHRISTMAS!</h1>
+              </header>
 
-          <footer class="letter-foot reveal-line">
-            <p class="card-sign">Thương mến gửi trọn ấm áp đêm Noel,</p>
-            <p class="card-date">Giáng Sinh 2026</p>
-            <div class="letter-actions">
-              <button id="closeLetterBtn" class="pixel-btn pixel-btn--paper" type="button">
-                Gấp lại thư
-              </button>
-              <button id="replayFilmBtn" class="pixel-btn pixel-btn--pine" type="button">
-                Xem lại phim
-              </button>
+              <div class="card-body">
+                <p class="reveal-line">
+                  Giữa những ngày cuối năm se lạnh, chúc bạn luôn có một ngọn đèn ấm áp để quay về,
+                  một tách ca cao nóng và những nụ cười thật dịu dàng bên cạnh người thân yêu.
+                </p>
+                <p class="reveal-line">
+                  Cảm ơn bạn vì đã luôn kiên nhẫn, chân thành và cố gắng thật nhiều suốt một năm qua.
+                  Như những khung hình Giáng sinh cũ năm 1990, mong mọi điều bình yên và rộn ràng nhất
+                  sẽ luôn gõ cửa nhà bạn.
+                </p>
+                <p class="reveal-line">
+                  Chúc bạn một mùa lễ hội an lành, thật nhiều sức khỏe và một năm mới ngập tràn ánh sáng!
+                </p>
+              </div>
+
+              <footer class="card-foot reveal-line">
+                <p class="card-sign">Thương mến gửi trọn ấm áp đêm Noel,</p>
+                <p class="card-date">Giáng Sinh 2026</p>
+                <button id="replayBtn" class="replay-btn" type="button">
+                  Xem lại video
+                </button>
+              </footer>
             </div>
-          </footer>
-        </article>
+          </article>
+        </div>
       </section>
 
-      <!-- Màn tuyết pixel phủ xuống khi chuyển cảnh kết thúc phim -->
+      <!-- Lớp tuyết phủ chuyển cảnh & pháo hoa + kẹo gậy pixel -->
       <canvas id="snowCurtainCanvas" width="180" height="320" hidden aria-hidden="true"></canvas>
 
-      <!-- Thông báo lỗi / file:// nếu cần -->
       <div id="statusNotice" class="status-notice" role="status" hidden></div>
     </main>
 
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=20261224"></script>
   </body>
 </html>

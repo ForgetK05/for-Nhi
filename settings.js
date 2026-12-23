@@ -35,8 +35,11 @@
  *                  false -> Tắt dithering (mảng màu phẳng gọn gàng)
  *    - crt:        false -> [MẶC ĐỊNH] Sạch sắc nét nhất cho màn hình OLED điện thoại
  *                  true  -> Bật vệt scanline mờ & bo góc tối kiểu TV thập niên 1990
- *    - showLyrics: true  -> [MẶC ĐỊNH] Hiện lời bài hát song ngữ Anh–Việt theo video
- *                  false -> Ẩn lyrics
+ *    - showLyrics:   true  -> [MẶC ĐỊNH] Hiện lời bài hát song ngữ Anh–Việt theo video
+ *                    false -> Ẩn lyrics
+ *    - reduceMotion: false -> [MẶC ĐỊNH] Luôn chạy đầy đủ hoạt hoạ (cực quang, Santa,
+ *                             người tuyết, hộp quà bật nắp, pháo hoa) trên mọi máy Windows/iPhone/Android
+ *                    true  -> Bật chế độ giảm chuyển động nếu muốn
  * ============================================================================
  */
 
@@ -50,6 +53,7 @@ export const SETTINGS = Object.freeze({
   dithering: true, // true | false
   crt: false, // false (khuyên dùng cho điện thoại) | true (bật TV CRT 1990)
   showLyrics: true, // true | false
+  reduceMotion: false, // false (khuyên dùng để luôn thấy hoạt hoạ sống động) | true
 });
 
 /**

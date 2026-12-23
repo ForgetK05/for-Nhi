@@ -1,35 +1,26 @@
-# Món Quà Giáng Sinh 16-Bit
+# Giáng Sinh 16-Bit — Video Toàn Màn Hình & Thiệp Hộp Quà Pop-Up
 
-Trang web Giáng sinh **toàn màn hình tối ưu cho iPhone & Android** phong cách **16-bit Retro Pixel Art** (không thư viện ngoài, deploy trực tiếp trên GitHub Pages).
+Trang web Giáng sinh **toàn màn hình cho iPhone & Android** phong cách **16-bit Retro Pixel Art** (không thư viện ngoài, triển khai trực tiếp trên GitHub Pages).
 
 ## Link gửi bạn bè
 
 `https://forgetk05.github.io/Christmas-Tree/`
 
-## Nơi bạn tự chỉnh sửa thông số & lời chúc
+## Trải nghiệm
 
-### 1. Chỉnh thông số Pixel Art Video — [`settings.js`](./settings.js)
-Mở file `settings.js` để đổi trực tiếp (có ghi chú gợi ý chi tiết ngay trong file):
-- **`pixelSize` (5 mức khuyên dùng cho 9:16):**
-  - `2` — Siêu nét 16-bit HD (`216×384`)
-  - `3` — Chuẩn 16-bit SNES/GBA *(mặc định khuyên dùng, `144×256`)*
-  - `4` — Retro 16-bit Đậm nét (`108×192`)
-  - `5` — Arcade 8-bit Cổ điển (`86×154`)
-  - `6` — Chunky Pixel Nghệ thuật (`72×128`)
-- **`palette`:** `'christmas'` *(mặc định — 20 màu Giáng sinh 1990)*, `'retro'` *(màu gốc 6 mức/kênh)*, `'gameboy'` *(4 sắc xanh cổ điển)*
-- **`fps`:** `24` *(mặc định)*, `15`, hoặc `12`
-- **`dithering`:** `true` *(mặc định — Bayer 4×4)* / `false`
-- **`crt`:** `false` *(mặc định cho màn hình điện thoại)* / `true` *(bật scanline TV 1990)*
+1. **Vào trang:** Chỉ hiện video pixel 16-bit toàn màn hình kèm **1 nút Play `▶` nhỏ trong suốt** (chạm để mở khóa âm thanh gốc).
+2. **Đang phát (41s, 24 FPS):** Tràn viền iPhone/Android với **lyrics song ngữ Anh–Việt** và 1 nút Loa góc trên phải.
+3. **Khi video kết thúc:** Màn tuyết pixel phủ xuống chuyển sang cảnh **Đêm Giáng Sinh 2D Pixel Art động** (cực quang lượn sóng, Ông già Noel & tuần lộc Rudolph bay, biệt thự gạch đỏ sáng đèn, người tuyết vẫy tay, tuần lộc con & bánh gừng nhảy nhót) → **Hộp quà 2D pixel bật nảy từ dưới lên, tung nắp nổ pháo hoa + kẹo gậy** → **Thiệp Giáng sinh retro viền kẹo gậy có Ông già Noel ló đầu vẫy tay** tự bung ra chúc mừng!
 
-### 2. Sửa lời chúc Giáng sinh — [`index.html`](./index.html)
-Tìm dòng comment `<!-- SỬA NỘI DUNG THIỆP CHÚC MỪNG NGAY TẠI ĐÂY -->` và sửa trực tiếp chữ trong `.card-to`, `.card-title`, `.card-body p`, `.card-sign`, `.card-date`.
+## Nơi tự chỉnh tay
 
-### 3. Thay video mặc định
-Thay file [`assets/video.mp4`](./assets/video.mp4) bằng file `.mp4` chuẩn H.264/AAC.
+- **[`settings.js`](./settings.js):** `pixelSize` (5 gợi ý `2`–`6`), `palette` (`'christmas'` / `'retro'` / `'gameboy'`), `fps` (`24` mặc định), `dithering`, `crt`, `showLyrics`, `VIDEO_LYRICS`, và `reduceMotion` (`false` mặc định để luôn chạy đủ hoạt hoạ trên mọi máy).
+- **[`index.html`](./index.html):** Tìm `<!-- SỬA NỘI DUNG THIỆP CHÚC MỪNG NGAY TẠI ĐÂY -->` để sửa trực tiếp lời chúc.
+- **[`assets/video.mp4`](./assets/video.mp4):** Thay video `.mp4` chuẩn H.264/AAC nếu muốn.
 
-## Chạy thử cục bộ & Kiểm thử
+## Kiểm thử cục bộ
 
 ```powershell
-python -m http.server 8765
 node tests/smoke.test.mjs
+python -m http.server 8765
 ```
