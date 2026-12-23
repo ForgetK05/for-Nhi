@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070c1c" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Đêm Giáng Sinh Pixel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Fullscreen 2D Pixel Art Diorama -->
+    <canvas
+      id="noelCanvas"
+      aria-label="Cảnh Giáng sinh pixel art tương tác: nhà mái ngói ông già Noel đọc thư, rừng thông phủ tuyết, cây thông rực rỡ ánh đèn, yêu tinh gói quà, tuần lộc nằm nghỉ và các hộp quà lời chúc"
+    ></canvas>
+
+    <!-- Compact Top HUD -->
+    <header class="hud-top">
+      <div class="brand-card">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div class="brand-copy">
+          <h1 id="siteTitle" class="brand-title">Đêm Giáng Sinh Pixel</h1>
+          <p id="siteSubtitle" class="brand-subtitle">Chạm hộp quà mở thư</p>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button
+          id="giftListBtn"
+          class="pixel-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="giftMenu"
+          aria-label="Mở danh sách hộp quà"
+        >
+          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="6" width="12" height="8" fill="currentColor" opacity="0.92" />
+            <rect x="1" y="4" width="14" height="3" fill="currentColor" />
+            <rect x="7" y="4" width="2" height="10" fill="#fde047" />
+            <rect x="2" y="9" width="12" height="1.6" fill="#fde047" />
+            <rect x="4" y="2" width="3" height="2" fill="#fde047" />
+            <rect x="9" y="2" width="3" height="2" fill="#fde047" />
+          </svg>
+          <span class="btn-label">Hộp quà</span>
+          <span id="giftCountBadge" class="btn-count">5</span>
+        </button>
+
+        <button
+          id="musicToggleBtn"
+          class="pixel-btn pixel-btn--music"
+          type="button"
+          aria-expanded="false"
+          aria-controls="musicDrawer"
+          aria-label="Bật hoặc ẩn trình phát nhạc"
+        >
+          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="6" y="2" width="8" height="2" fill="currentColor" />
+            <rect x="6" y="2" width="2" height="9" fill="currentColor" />
+            <rect x="12" y="2" width="2" height="8" fill="currentColor" />
+            <rect x="3" y="9" width="5" height="4" fill="currentColor" />
+            <rect x="9" y="8" width="5" height="4" fill="currentColor" />
+          </svg>
+          <span class="btn-label">Nhạc</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick Gift Menu (keyboard & mobile accessible) -->
+    <nav id="giftMenu" class="gift-menu" aria-label="Chọn nhanh hộp quà" hidden>
+      <div class="drawer-header">
+        <span class="drawer-title">Chọn hộp quà</span>
+        <button id="closeGiftMenuBtn" class="icon-btn" type="button" aria-label="Đóng danh sách hộp quà">
+          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3V3z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+      <div id="giftMenuList" class="gift-menu-list"></div>
+    </nav>
+
+    <!-- Collapsible YouTube / Spotify Music Drawer -->
+    <aside id="musicDrawer" class="music-drawer" aria-label="Trình phát nhạc Giáng sinh" hidden>
+      <div class="drawer-header">
+        <div class="music-meta">
+          <span id="musicBadge" class="provider-badge" data-provider="youtube">YOUTUBE</span>
+          <span id="musicTrackName" class="music-track">Giai điệu Giáng sinh ấm áp</span>
+        </div>
+        <button id="musicCloseBtn" class="icon-btn" type="button" aria-label="Thu gọn trình phát nhạc">
+          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3h2v2h2v2h2V5h2V3h2v2h-2v2H9v2h2v2h2v2h-2v-2H9V9H7v2H5v2H3v-2h2V9h2V7H5V5H3V3z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="musicFrameSlot" class="music-frame-slot"></div>
+
+      <form id="musicForm" class="music-form" novalidate>
+        <label class="music-label" for="musicUrlInput">Nghe tạm link YouTube hoặc Spotify khác</label>
+        <div class="music-input-row">
+          <input
+            id="musicUrlInput"
+            class="music-input"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            placeholder="Dán link YouTube hoặc Spotify..."
+          />
+          <button class="pixel-btn pixel-btn--compact" type="submit">Đổi</button>
+        </div>
+        <p id="musicError" class="music-error" role="alert" hidden></p>
+        <div class="music-footer">
+          <p id="musicNote" class="music-note">
+            Tải lại trang sẽ quay về nhạc mặc định của chủ trang.
+          </p>
+          <button id="musicResetBtn" class="link-btn" type="button" hidden>Về nhạc gốc</button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Mobile Portrait Quick-Pan Navigation -->
+    <nav class="zone-nav" aria-label="Chuyển góc nhìn cảnh Giáng sinh">
+      <button class="zone-btn" type="button" data-zone="left">Nhà Noel</button>
+      <button class="zone-btn is-active" type="button" data-zone="center">Cây Thông</button>
+      <button class="zone-btn" type="button" data-zone="right">Tuần Lộc</button>
+    </nav>
+
+    <!-- Read-Only Gift Letter Modal -->
+    <dialog id="letterDialog" class="letter-dialog" aria-labelledby="letterTitle">
+      <article class="letter-card">
+        <header class="letter-header">
+          <div class="letter-badge-wrap">
+            <span id="letterRibbonDot" class="ribbon-dot" aria-hidden="true"></span>
+            <span id="letterGiftLabel" class="letter-gift-label">Hộp Đỏ</span>
+          </div>
+          <span id="letterCounter" class="letter-counter">1 / 5</span>
+        </header>
+
+        <h2 id="letterTitle" class="letter-title">Lời chúc</h2>
+        <div id="letterBody" class="letter-body"></div>
+        <p id="letterFrom" class="letter-from">— Ông già Noel</p>
+
+        <footer class="letter-footer">
+          <div class="letter-nav-btns">
+            <button id="prevGiftBtn" class="parchment-btn" type="button" aria-label="Mở hộp quà trước">
+              <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M10 3v2H8v2H6v2h2v2h2v2h2V3h-2z" fill="currentColor" />
+              </svg>
+              <span>Trước</span>
+            </button>
+            <button id="nextGiftBtn" class="parchment-btn" type="button" aria-label="Mở hộp quà tiếp theo">
+              <span>Tiếp</span>
+              <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M6 3v2h2v2h2v2H8v2H6v2H4V3h2z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <button id="closeLetterBtn" class="parchment-btn parchment-btn--primary" type="button">
+            Đóng thư
+          </button>
+        </footer>
+      </article>
+    </dialog>
+
+    <noscript>
+      <div class="noscript-banner">
+        Vui lòng bật JavaScript để khám phá cảnh Giáng sinh pixel và mở các hộp quà lời chúc.
+      </div>
+    </noscript>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
