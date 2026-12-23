@@ -2,32 +2,36 @@
  * ============================================================================
  *  CẤU HÌNH DÀNH RIÊNG CHO CHỦ SỞ HỮU (OWNER CONFIG)
  * ============================================================================
- *  Cách sửa lời chúc & nhạc trực tiếp trên GitHub (người xem không sửa được):
+ *  Cách sửa lời chúc & nhạc mặc định trực tiếp trên GitHub (người xem không sửa được):
  *    1. Mở file `config.js` trong repo GitHub của bạn
  *    2. Bấm biểu tượng cây bút (Edit this file)
  *    3. Sửa chữ trong dấu nháy kép "..." bên dưới
  *    4. Bấm "Commit changes..." -> web tự cập nhật sau khoảng 30 giây!
  *
+ *  Cách đặt file nhạc .mp3 mặc định:
+ *    - Upload file nhạc `.mp3` của bạn vào thư mục `music/` trên GitHub
+ *      (ví dụ: `music/noel.mp3`).
+ *    - Điền đường dẫn vào `music.defaultFile`: `'./music/noel.mp3'`
+ *    - Nếu để trống `''`, web sẽ phát hộp nhạc Giáng sinh pixel tích hợp sẵn.
+ *    - Người xem vẫn có thể chọn/kéo thả file `.mp3` từ máy của họ để nghe tạm.
+ *
  *  Lưu ý:
  *    - Dùng `\n` để xuống dòng trong lời chúc.
  *    - `boxStyle` nhận một trong 5 kiểu hộp quà:
  *        'ruby' | 'emerald' | 'sapphire' | 'ginger' | 'starlight'
- *    - `music.defaultUrl` nhận link YouTube (video / shorts / playlist / youtu.be)
- *      hoặc link Spotify (track / playlist / album / episode).
  * ============================================================================
  */
 
 export const CONFIG = {
   site: {
     title: 'Đêm Giáng Sinh Pixel',
-    subtitle: 'Chạm hộp quà để mở thư chúc • Chạm nhân vật để trò chuyện',
+    subtitle: 'Chạm hộp quà mở thư • Chạm bầu trời hoặc rừng thông gọi gió tuyết',
   },
 
   music: {
-    // Link nhạc mặc định (YouTube hoặc Spotify). Tải lại trang sẽ luôn về bài này.
-    // Gợi ý: chọn video YouTube cho phép nhúng (embed) để phát mượt trên web.
-    defaultUrl: 'https://www.youtube.com/watch?v=fEvM-OUbaKs',
-    defaultLabel: 'Giai điệu Giáng sinh ấm áp',
+    // Để trống '' để dùng hộp nhạc Giáng sinh tích hợp, hoặc đặt './music/ten-file.mp3'.
+    defaultFile: '',
+    defaultLabel: 'Hộp nhạc Đêm Giáng Sinh',
   },
 
   // Bạn có thể thêm, bớt hoặc sửa nội dung từng hộp quà (khuyên dùng 1–8 hộp).

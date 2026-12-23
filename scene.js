@@ -127,17 +127,22 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
   }
 
   const midPines = [
-    { x: 18, baseY: 204, h: 66, w: 34, shade: 0 },
-    { x: 46, baseY: 198, h: 52, w: 28, shade: 1 },
-    { x: 198, baseY: 200, h: 62, w: 30, shade: 0 },
-    { x: 222, baseY: 196, h: 48, w: 26, shade: 1 },
-    { x: 344, baseY: 196, h: 50, w: 26, shade: 1 },
-    { x: 368, baseY: 201, h: 64, w: 32, shade: 0 },
-    { x: 416, baseY: 199, h: 56, w: 28, shade: 1 },
-    { x: 472, baseY: 197, h: 50, w: 26, shade: 1 },
-    { x: 514, baseY: 203, h: 66, w: 34, shade: 0 },
-    { x: 552, baseY: 206, h: 72, w: 36, shade: 0 },
+    { x: 10, baseY: 205, h: 70, w: 36, shade: 0, swayMul: 1.05 },
+    { x: 34, baseY: 199, h: 54, w: 28, shade: 1, swayMul: 0.9 },
+    { x: 64, baseY: 195, h: 44, w: 24, shade: 1, swayMul: 0.85 },
+    { x: 184, baseY: 198, h: 54, w: 28, shade: 1, swayMul: 0.95 },
+    { x: 204, baseY: 202, h: 68, w: 34, shade: 0, swayMul: 1.1 },
+    { x: 226, baseY: 196, h: 49, w: 26, shade: 1, swayMul: 0.9 },
+    { x: 342, baseY: 196, h: 51, w: 26, shade: 1, swayMul: 0.92 },
+    { x: 366, baseY: 202, h: 68, w: 34, shade: 0, swayMul: 1.12 },
+    { x: 394, baseY: 197, h: 48, w: 25, shade: 1, swayMul: 0.88 },
+    { x: 420, baseY: 200, h: 58, w: 30, shade: 1, swayMul: 1.0 },
+    { x: 454, baseY: 195, h: 45, w: 24, shade: 1, swayMul: 0.85 },
+    { x: 482, baseY: 198, h: 54, w: 28, shade: 1, swayMul: 0.95 },
+    { x: 516, baseY: 203, h: 68, w: 34, shade: 0, swayMul: 1.08 },
+    { x: 552, baseY: 207, h: 74, w: 38, shade: 0, swayMul: 1.15 },
   ];
+  const owlTreeIdx = 4; // Cây thông trung cảnh bên trái cây thông Noel có chú cú tuyết đậu
 
   // Đèn LED & quả châu trên cây thông trung tâm (cx = 288)
   const treeCx = 288;
@@ -228,9 +233,53 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
   let smokeTimer = 0;
   let breath = [];
   let breathTimer = 0;
+  let branchSnow = [];
+  let branchSnowTimer = 0;
+  let spindrift = [];
+  let spindriftTimer = 0;
+  let shootingStar = null;
+  let shootingStarTimer = 6.5;
+  let manualGust = { active: false, x: -90, strength: 0 };
   let confetti = [];
   let sparkles = [];
   let speechBubble = null; // { x, y, text, timer, maxTimer }
+  const gustCooldown = new Float32Array(midPines.length);
+
+  // Hệ sóng gió đông thống nhất: gió nền êm + từng cơn gió lùa quét trái → phải + gió gọi khi chạm
+  function getWindAt(x, t) {
+    if (reducedMotion) return 0.08;
+    const base = 0.22 + Math.sin(t * 0.65) * 0.14 + Math.cos(t * 0.27 + x * 0.008) * 0.08;
+    // Cơn gió định kỳ mỗi ~8.5s quét từ trái (-110) sang phải (WORLD_W+130)
+    const cycle = t % 8.5;
+    let gust = 0;
+    if (cycle < 4.6) {
+      const gustCenter = -110 + (cycle / 4.6) * (WORLD_W + 240);
+      const dist = (x - gustCenter) / 115;
+      gust = Math.exp(-dist * dist) * 0.85;
+    }
+    if (manualGust.active) {
+      const mDist = (x - manualGust.x) / 120;
+      gust = Math.max(gust, Math.exp(-mDist * mDist) * manualGust.strength);
+    }
+    return clamp(base + gust, -0.25, 1.35);
+  }
+
+  function triggerGust(startX = -90) {
+    if (reducedMotion) return;
+    manualGust = { active: true, x: Math.min(startX - 40, WORLD_W - 80), strength: 1.18 };
+    // Gọi tức thì một ít bụi tuyết bay trên nền trời cho cảm giác phản hồi rõ nét
+    for (let i = 0; i < 8; i++) {
+      if (branchSnow.length >= 45) break;
+      branchSnow.push({
+        x: Math.max(0, startX + (Math.random() - 0.5) * 90),
+        y: 90 + Math.random() * 100,
+        vx: 26 + Math.random() * 24,
+        vy: 14 + Math.random() * 18,
+        size: Math.random() > 0.65 ? 2 : 1,
+        life: 0.9 + Math.random() * 0.7,
+      });
+    }
+  }
 
   // Camera & viewport transform (dùng chung cho vẽ và hit-test)
   const view = {
@@ -402,6 +451,31 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     }
   }
 
+  function drawShootingStar() {
+    if (!shootingStar) return;
+    const { x, y, life, maxLife } = shootingStar;
+    const fade = Math.min(1, life * 2.5, (maxLife - life) * 5 + 0.15);
+    const tailLen = 22;
+    for (let i = 0; i < tailLen; i++) {
+      const a = fade * (1 - i / tailLen);
+      const tx = Math.round(x - i * 1.15);
+      const ty = Math.round(y - i * 0.45);
+      px(tx, ty, i < 3 ? '#ffffff' : i < 10 ? '#fef08a' : '#bae6fd', a);
+    }
+    rect(Math.round(x), Math.round(y), 2, 2, '#ffffff', fade);
+    ellipse(x, y, 4, 4, '#fef9c3', fade * 0.25);
+  }
+
+  function drawForestMist(yBase, alpha, speed, t, tint = '#8eb5dc') {
+    for (let x = 0; x < WORLD_W; x += 4) {
+      const wave = Math.sin(x * 0.014 + t * speed) * 4 + Math.cos(x * 0.029 - t * speed * 0.7) * 2;
+      const h = 11 + Math.round(Math.sin(x * 0.02 + t * 0.3) * 4);
+      const y0 = Math.round(yBase + wave);
+      rect(x, y0, 4, h, tint, alpha);
+      rect(x, y0 - 3, 4, 3, tint, alpha * 0.45);
+    }
+  }
+
   function drawPineSilhouette(cx, baseY, h, w, darkCol, snowCol, swayPx = 0) {
     const layers = 4;
     for (let l = 0; l < layers; l++) {
@@ -410,14 +484,16 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
       const topY = Math.round(baseY - h * (1 - t0 * 0.72));
       const botY = Math.round(baseY - h * Math.max(0.1, 1 - t1 * 0.76));
       const maxHW = Math.round((w / 2) * (0.42 + t0 * 0.62));
-      const layerSway = Math.round(swayPx * (1 - t0 * 0.7));
+      const bend = Math.pow(1 - t0, 1.35);
+      const layerSway = swayPx * bend;
       for (let y = topY; y <= botY; y++) {
         const p = (y - topY) / Math.max(1, botY - topY);
         const hw = Math.max(1, Math.round(p * maxHW));
-        const ox = cx + Math.round(layerSway * (1 - p * 0.4));
+        const ox = Math.round(cx + layerSway * (1 - p * 0.25));
         rect(ox - hw, y, hw * 2 + 1, 1, darkCol);
-        if (y === botY || (p > 0.62 && p < 0.8)) {
-          rect(ox - hw + 1, y - 1, Math.max(2, Math.floor(hw * 0.85)), 1, snowCol, 0.78);
+        if (y === botY && hw > 3) {
+          rect(ox - hw + 1, y - 1, Math.max(2, Math.floor(hw * 0.4)), 1, snowCol, 0.7);
+          rect(ox + hw - Math.max(2, Math.floor(hw * 0.4)), y - 1, Math.max(2, Math.floor(hw * 0.4)), 1, snowCol, 0.65);
         }
       }
     }
@@ -425,21 +501,69 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
   }
 
   function drawForest(t) {
-    // Far pine wall
-    for (const p of farPines) {
-      drawPineSilhouette(p.x, p.baseY, p.h, p.w, '#11293f', '#9ec5e6', 0);
+    // Lớp sương mù xanh lam mỏng giữa núi xa và hàng thông sau
+    drawForestMist(172, 0.14, 0.18, t, '#93b7de');
+
+    // Hàng thông xa đung đưa nhẹ theo sóng gió
+    for (let i = 0; i < farPines.length; i++) {
+      const p = farPines[i];
+      const wind = getWindAt(p.x, t);
+      const sway = reducedMotion ? 0 : wind * 1.9 + Math.sin(t * 1.1 + i * 0.9) * 0.5;
+      drawPineSilhouette(p.x, p.baseY, p.h, p.w, '#11293f', '#9ec5e6', sway);
     }
-    // Midground snowy pines with gentle wind sway
+
+    // Lớp sương mù thứ hai tách rõ rừng xa và rừng trung cảnh
+    drawForestMist(186, 0.11, 0.28, t, '#b8d4ee');
+
+    // Hàng thông trung cảnh uốn mềm từng tầng tán theo gió tuyết
     for (let i = 0; i < midPines.length; i++) {
       const p = midPines[i];
-      const sway = reducedMotion ? 0 : Math.sin(t * 0.8 + i * 1.1) * 1.1;
+      const wind = getWindAt(p.x, t);
+      const flutter = reducedMotion ? 0 : Math.sin(t * 1.9 + i * 1.37) * 0.7;
+      const sway = reducedMotion ? 0 : (wind * 4.4 + flutter) * p.swayMul;
       const darkCol = p.shade ? '#0e2d31' : '#103634';
       const hiCol = p.shade ? '#174945' : '#1a5248';
-      drawDetailedPine(p.x, p.baseY, p.h, p.w, darkCol, hiCol, '#d7e9f9', sway);
+      drawDetailedPine(p.x, p.baseY, p.h, p.w, darkCol, hiCol, '#d7e9f9', sway, wind);
+
+      // Chú cú tuyết trắng đậu trên cành cây thông trung cảnh bên trái
+      if (i === owlTreeIdx) {
+        const perchShift = Math.round(sway * 0.58);
+        drawSnowyOwl(p.x + 7 + perchShift, p.baseY - 38, t);
+      }
     }
   }
 
-  function drawDetailedPine(cx, baseY, h, w, colDark, colMid, colSnow, sway) {
+  function drawSnowyOwl(x, y, t) {
+    const blink = !reducedMotion && Math.sin(t * 1.1 + 1.4) > 0.94;
+    const headTilt = !reducedMotion && Math.sin(t * 0.7) > 0.65 ? 1 : 0;
+    // Thân cú tuyết tròn ấm
+    rect(x - 3, y - 5, 6, 6, '#e2eef9');
+    rect(x - 2, y - 6, 4, 1, '#ffffff');
+    rect(x - 3, y - 2, 1, 2, '#cbd5e1');
+    rect(x + 2, y - 2, 1, 2, '#cbd5e1');
+    // Chấm vằn nâu nhạt trên cánh
+    px(x - 2, y - 3, '#94a3b8');
+    px(x + 1, y - 2, '#94a3b8');
+    // Đầu & đôi tai lông nhỏ
+    rect(x - 3 + headTilt, y - 9, 6, 4, '#f8fafc');
+    px(x - 3 + headTilt, y - 10, '#e2eef9');
+    px(x + 2 + headTilt, y - 10, '#e2eef9');
+    // Mắt vàng / chớp mắt & mỏ
+    if (blink) {
+      px(x - 2 + headTilt, y - 7, '#1e293b');
+      px(x + 1 + headTilt, y - 7, '#1e293b');
+    } else {
+      px(x - 2 + headTilt, y - 7, '#fbbf24');
+      px(x + 1 + headTilt, y - 7, '#fbbf24');
+      px(x - 1 + headTilt, y - 7, '#0f172a');
+    }
+    px(x + headTilt, y - 6, '#f59e0b');
+    // Chân bám cành
+    px(x - 1, y + 1, '#92400e');
+    px(x + 1, y + 1, '#92400e');
+  }
+
+  function drawDetailedPine(cx, baseY, h, w, colDark, colMid, colSnow, sway, wind = 0) {
     rect(cx - 2, baseY - 7, 4, 8, '#3b241c');
     rect(cx - 1, baseY - 7, 1, 8, '#543528');
     const tiers = 5;
@@ -448,33 +572,38 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
       const topY = Math.round(baseY - h + frac * h * 0.68);
       const botY = Math.round(topY + h * 0.34);
       const maxHW = Math.round((w * 0.5) * (0.34 + frac * 0.7));
-      const shift = Math.round(sway * (1 - frac * 0.85));
+      // Độ cong tăng dần từ gốc (0) đến ngọn (1), tạo cảm giác tán cây đàn hồi mềm
+      const flex = Math.pow(1 - frac, 1.3);
+      const phaseLag = Math.sin(time * 2.4 + frac * 2.2) * (0.28 + Math.abs(wind) * 0.25);
+      const tierShift = sway * flex + (reducedMotion ? 0 : phaseLag * flex);
+
       for (let y = topY; y <= botY; y++) {
         const p = (y - topY) / Math.max(1, botY - topY);
         const jagged = (y % 3 === 0 ? 1 : 0) * Math.round(p * 2);
         const hw = Math.max(1, Math.round(p * maxHW) + jagged);
-        rect(cx + shift - hw, y, hw * 2 + 1, 1, colDark);
-        // right-side evergreen highlight
-        rect(cx + shift - Math.floor(hw * 0.2), y, Math.max(1, Math.floor(hw * 0.85)), 1, colMid);
-        // Natural snow tufts only at the tier peak and outer branch ledges
-        if (i === 0 && p < 0.28) {
-          rect(cx + shift - hw, y, hw * 2 + 1, 1, colSnow, 0.9);
+        const ox = Math.round(cx + tierShift * (1 - p * 0.18));
+        rect(ox - hw, y, hw * 2 + 1, 1, colDark);
+        // evergreen right highlight
+        rect(ox - Math.floor(hw * 0.2), y, Math.max(1, Math.floor(hw * 0.85)), 1, colMid);
+        // Natural snow tufts only at tier peak and outer branch ledges
+        if (i === 0 && p < 0.24) {
+          rect(ox - hw + 1, y, Math.max(1, hw * 2 - 1), 1, colSnow, 0.88);
         } else if (p > 0.72 && y < botY) {
           const sw = Math.max(2, Math.floor(hw * 0.34));
-          rect(cx + shift - hw + 1, y, sw, 1, colSnow, 0.85);
-          rect(cx + shift + hw - sw, y, sw, 1, colSnow, 0.8);
+          rect(ox - hw + 1, y, sw, 1, colSnow, 0.85);
+          rect(ox + hw - sw, y, sw, 1, colSnow, 0.8);
         }
       }
       // Scalloped snow dusting along bottom lip of each bough
+      const botShift = Math.round(cx + tierShift * 0.84);
       const snowSpan = Math.max(2, maxHW - 1);
       for (let sx = -snowSpan; sx <= snowSpan; sx += 5) {
         const tw = Math.min(3, snowSpan - sx + 1);
         if (tw > 0) {
-          rect(cx + shift + sx, botY - 1, tw, 1, colSnow, 0.78);
+          rect(botShift + sx, botY - 1, tw, 1, colSnow, 0.78);
         }
       }
-      // soft blue shadow beneath tier snow
-      rect(cx + shift - maxHW + 2, botY, Math.max(2, maxHW * 2 - 3), 1, '#081b24', 0.55);
+      rect(botShift - maxHW + 2, botY, Math.max(2, maxHW * 2 - 3), 1, '#081b24', 0.55);
     }
   }
 
@@ -542,12 +671,14 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
       rect(fx - 1, 207, 5, 2, '#f1f5f9');
     }
     rect(185, 213, 45, 2, '#4a2f1b');
-    // String lights drooping from cabin right eave to left side of tree
+    // String lights drooping from cabin right eave to left side of tree (sway gently with wind)
+    const wireWind = getWindAt(210, t);
     const strandPts = 14;
     for (let i = 0; i <= strandPts; i++) {
       const f = i / strandPts;
-      const sx = Math.round(176 + f * 66);
-      const sy = Math.round(166 + f * 12 + Math.sin(f * Math.PI) * 18);
+      const swayWire = reducedMotion ? 0 : Math.sin(f * Math.PI) * (wireWind * 2.6 + Math.sin(t * 2.6) * 0.8);
+      const sx = Math.round(176 + f * 66 + swayWire * 0.45);
+      const sy = Math.round(166 + f * 12 + Math.sin(f * Math.PI) * 18 + swayWire * 0.3);
       px(sx, sy, '#292524');
       if (i > 0 && i < strandPts && i % 2 === 0) {
         const glowOn = Math.sin(t * 3 + i) > -0.2;
@@ -556,6 +687,78 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
         if (glowOn) ellipse(sx, sy + 1, 3, 3, c, 0.22);
       }
     }
+
+    // Cảnh vật môi trường phía sau (đèn lồng ấm hai bên lối mòn)
+    drawTrailLantern(194, 226, t);
+    drawTrailLantern(348, 224, t);
+  }
+
+  function drawTrailLantern(lx, ly, t) {
+    const pulse = reducedMotion ? 0.92 : 0.86 + 0.14 * Math.sin(t * 3.8 + lx * 0.1);
+    ellipse(lx, ly + 1, 14, 4, '#fbbf24', 0.14 * pulse);
+    rect(lx - 1, ly - 22, 3, 22, '#5c341d');
+    rect(lx, ly - 22, 1, 22, '#7c5030');
+    rect(lx - 1, ly - 23, 5, 2, '#4a2916');
+    rect(lx - 2, ly - 24, 6, 1, '#eef6ff');
+    // Hộp đèn ấm treo tay gỗ
+    const lampX = lx + 3;
+    const lampY = ly - 21;
+    const swing = reducedMotion ? 0 : Math.round(getWindAt(lx, t) * 1.1);
+    rect(lampX + swing, lampY, 4, 5, '#44403c');
+    rect(lampX + 1 + swing, lampY + 1, 2, 3, '#ffd166', pulse);
+    px(lampX + 1 + swing, lampY + 2, '#fffbeb');
+    ellipse(lampX + 2 + swing, lampY + 2, 10, 10, '#fbbf24', 0.15 * pulse);
+    ellipse(lampX + 2 + swing, lampY + 2, 5, 5, '#fef08a', 0.22 * pulse);
+  }
+
+  function drawSnowBush(cx, cy, w, sway) {
+    const ox = Math.round(sway);
+    ellipse(cx, cy + 2, Math.round(w * 0.6), 3, '#5c7ca3', 0.35);
+    rect(cx - w / 2 + ox, cy - 5, w, 6, '#0f3d35');
+    rect(cx - w / 2 + 2 + ox, cy - 7, w - 4, 3, '#175948');
+    rect(cx - w / 2 + 1 + ox, cy - 7, Math.max(2, w - 3), 2, '#dcebf9');
+    rect(cx - w / 2 + 3 + ox, cy - 8, Math.max(2, w - 6), 1, '#ffffff');
+  }
+
+  function drawSnowBunny(cx, cy, t) {
+    const wind = getWindAt(cx, t);
+    const hop = !reducedMotion && Math.sin(t * 2.1 + 0.8) > 0.92 ? -2 : 0;
+    const perk = wind > 0.6 ? -1 : 0;
+    const x = Math.round(cx);
+    const y = Math.round(cy + hop);
+    ellipse(cx, cy + 2, 5, 2, '#5c7ca3', 0.35);
+    // Thân trắng muốt + đuôi bông
+    rect(x - 3, y - 4, 6, 4, '#f1f5f9');
+    rect(x - 2, y - 5, 4, 1, '#ffffff');
+    px(x - 4, y - 2, '#ffffff');
+    // Đầu + mắt + mũi hồng
+    rect(x + 2, y - 7, 4, 4, '#f8fafc');
+    px(x + 4, y - 6, '#1e293b');
+    px(x + 5, y - 5, '#fca5a5');
+    // Đôi tai vểnh lên khi có gió lùa
+    rect(x + 1, y - 10 + perk, 1, 3 - perk, '#e2e8f0');
+    rect(x + 3, y - 11 + perk, 1, 4 - perk, '#f8fafc');
+    px(x + 3, y - 10 + perk, '#fbcfe8', 0.7);
+  }
+
+  function drawEnvironmentProps(t) {
+    // Bụi thông thấp phủ tuyết đung đưa nhẹ ở khoảng trống tiền cảnh
+    drawSnowBush(28, 232, 18, reducedMotion ? 0 : getWindAt(28, t) * 1.2);
+    drawSnowBush(336, 244, 16, reducedMotion ? 0 : getWindAt(336, t) * 1.1);
+    drawSnowBush(532, 236, 18, reducedMotion ? 0 : getWindAt(532, t) * 1.3);
+
+    // Đá phủ tuyết ở rìa phải
+    rect(504, 235, 13, 6, '#64748b');
+    rect(506, 233, 9, 2, '#94a3b8');
+    rect(505, 232, 11, 2, '#e2eef9');
+    rect(507, 231, 7, 1, '#ffffff');
+
+    // Gốc cây cụt phủ tuyết + chú thỏ tuyết nhỏ đứng rõ ở khoảng tuyết trống bên trái hộp quà
+    rect(200, 242, 12, 7, '#5c3a21');
+    rect(201, 243, 3, 5, '#7c4d2e');
+    rect(199, 240, 14, 3, '#dcebf9');
+    rect(201, 239, 10, 1, '#ffffff');
+    drawSnowBunny(219, 247, t);
   }
 
   // --- Cozy Terracotta Tiled-Roof Cabin & Santa Reading Letters ---
@@ -848,36 +1051,42 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     ellipse(treeCx, 228, 38, 4, '#dc2626');
     ellipse(treeCx, 228, 32, 2, '#f59e0b', 0.55);
 
-    // 7 layered evergreen boughs with warm rim lighting & snow tips
+    // 7 layered evergreen boughs with warm rim lighting, snow tips & gentle wind sway
+    const treeWind = getWindAt(treeCx, t);
+    const tierOffsetX = [];
     for (let idx = 0; idx < treeTiers.length; idx++) {
       const tier = treeTiers[idx];
+      const flex = Math.pow(1 - idx / Math.max(1, treeTiers.length - 1), 1.45);
+      const swayX = reducedMotion ? 0 : Math.round((treeWind * 2.1 + Math.sin(t * 1.8 + idx * 0.5) * 0.35) * flex);
+      tierOffsetX.push(swayX);
+      const tCx = treeCx + swayX;
       for (let y = tier.top; y <= tier.bottom; y++) {
         const p = (y - tier.top) / Math.max(1, tier.bottom - tier.top);
         const edgeJitter = ((y * 5 + idx * 3) % 3) - 1;
         const hw = Math.max(2, Math.round(p * tier.halfW) + (p > 0.25 ? edgeJitter : 0));
         // Deep pine base
-        rect(treeCx - hw, y, hw * 2 + 1, 1, '#0c3528');
+        rect(tCx - hw, y, hw * 2 + 1, 1, '#0c3528');
         // Rich mid evergreen
-        rect(treeCx - Math.floor(hw * 0.85), y, Math.floor(hw * 1.5), 1, '#14583c');
+        rect(tCx - Math.floor(hw * 0.85), y, Math.floor(hw * 1.5), 1, '#14583c');
         // Inner warm emerald highlight
         if (hw > 5) {
-          rect(treeCx - Math.floor(hw * 0.3), y, Math.floor(hw * 0.72), 1, '#1e7f52');
+          rect(tCx - Math.floor(hw * 0.3), y, Math.floor(hw * 0.72), 1, '#1e7f52');
         }
         // Subtle sunlit bough tips
         if (p > 0.65) {
-          px(treeCx - hw, y, '#2b9c64');
-          px(treeCx + hw, y, '#2b9c64');
+          px(tCx - hw, y, '#2b9c64');
+          px(tCx + hw, y, '#2b9c64');
         }
         // Crisp snow tufts resting on outer branch tips
         if (p > 0.74 && y < tier.bottom - 1) {
           const sw = Math.max(3, Math.floor(hw * 0.28));
-          rect(treeCx - hw + 1, y, sw, 1, '#e6f3ff', 0.88);
-          rect(treeCx + hw - sw, y, sw, 1, '#dcebf9', 0.82);
+          rect(tCx - hw + 1, y, sw, 1, '#e6f3ff', 0.88);
+          rect(tCx + hw - sw, y, sw, 1, '#dcebf9', 0.82);
         }
       }
       // Scalloped bottom snow shadow trim
       const bot = tier.bottom;
-      for (let sx = treeCx - tier.halfW + 3; sx <= treeCx + tier.halfW - 3; sx += 7) {
+      for (let sx = tCx - tier.halfW + 3; sx <= tCx + tier.halfW - 3; sx += 7) {
         rect(sx, bot - 1, 4, 2, '#d8ecfc', 0.8);
         rect(sx + 1, bot + 1, 2, 1, '#072219', 0.65);
       }
@@ -886,12 +1095,13 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     // Golden pixel garlands draped organically across boughs
     for (let idx = 1; idx < treeTiers.length; idx++) {
       const tier = treeTiers[idx];
+      const tCx = treeCx + (tierOffsetX[idx] || 0);
       const gyBase = tier.bottom - 7;
       const span = tier.halfW - 8;
       for (let dx = -span; dx <= span; dx += 2) {
         const f = dx / Math.max(1, span);
         const sag = Math.round((1 - f * f) * (4 + idx * 0.5));
-        const gx = treeCx + dx;
+        const gx = tCx + dx;
         const gy = gyBase - 4 + sag;
         px(gx, gy, dx % 4 === 0 ? '#fde68a' : '#f59e0b', 0.85);
         if (dx % 6 === 0) px(gx, gy + 1, '#fff7ed', 0.65);
@@ -900,66 +1110,70 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
 
     // Glossy pixel baubles with specular dot
     for (const o of treeBaubles) {
-      rect(o.x - 2, o.y - 1, 4, 3, o.palette.c);
-      rect(o.x - 1, o.y - 2, 2, 5, o.palette.c);
-      px(o.x - 1, o.y - 1, o.palette.hi);
-      px(o.x + 1, o.y + 1, o.palette.sh);
+      const tIdx = Math.min(treeTiers.length - 1, Math.max(0, Math.floor((o.y - 44) / 25)));
+      const ox = o.x + (tierOffsetX[tIdx] || 0);
+      rect(ox - 2, o.y - 1, 4, 3, o.palette.c);
+      rect(ox - 1, o.y - 2, 2, 5, o.palette.c);
+      px(ox - 1, o.y - 1, o.palette.hi);
+      px(ox + 1, o.y + 1, o.palette.sh);
     }
 
     // Animated radiant LED fairy lights + bloom glow!
     const mode = TREE_MODES[treeModeIdx];
     for (let i = 0; i < treeLights.length; i++) {
       const l = treeLights[i];
+      const lx = l.x + (tierOffsetX[l.tier] || 0);
       const phase =
         treeModeIdx === 0
           ? t * 2.1 + l.phase
           : treeModeIdx === 1
             ? t * 4.2 + i * 0.6
-            : t * 2.8 + l.y * 0.08 - l.x * 0.04;
+            : t * 2.8 + l.y * 0.08 - lx * 0.04;
       const pulse = reducedMotion
         ? 0.9
         : Math.max(0.28, 0.5 + 0.5 * Math.sin(phase));
       const color = mode.colors[l.colorIdx % mode.colors.length];
 
       // Soft bloom halo behind bulb
-      ellipse(l.x, l.y, 4, 4, color, 0.17 * pulse + treeFlash * 0.14);
-      ellipse(l.x, l.y, 2, 2, color, 0.36 * pulse);
+      ellipse(lx, l.y, 4, 4, color, 0.17 * pulse + treeFlash * 0.14);
+      ellipse(lx, l.y, 2, 2, color, 0.36 * pulse);
       // Bright bulb core
-      rect(l.x, l.y, 2, 2, color, 0.95);
+      rect(lx, l.y, 2, 2, color, 0.95);
       if (pulse > 0.72) {
-        px(l.x, l.y, '#ffffff', 0.95);
+        px(lx, l.y, '#ffffff', 0.95);
       }
     }
 
-    // Pulsing 8-point radiant Star Topper
+    // Pulsing 8-point radiant Star Topper (sways gently with top tier)
+    const starCx = treeCx + (tierOffsetX[0] || 0);
     const starY = 39;
     const sp = reducedMotion ? 0.9 : 0.78 + 0.22 * Math.sin(t * 3.5) + treeFlash * 0.3;
-    ellipse(treeCx, starY, Math.round(18 * sp), Math.round(18 * sp), '#ffd166', 0.11);
-    ellipse(treeCx, starY, Math.round(11 * sp), Math.round(11 * sp), '#fef08a', 0.24);
+    ellipse(starCx, starY, Math.round(18 * sp), Math.round(18 * sp), '#ffd166', 0.11);
+    ellipse(starCx, starY, Math.round(11 * sp), Math.round(11 * sp), '#fef08a', 0.24);
     // Star pixel cross
-    rect(treeCx - 1, starY - 8, 3, 17, '#f59e0b');
-    rect(treeCx - 8, starY - 1, 17, 3, '#f59e0b');
-    rect(treeCx, starY - 7, 1, 15, '#fef08a');
-    rect(treeCx - 7, starY, 15, 1, '#fef08a');
+    rect(starCx - 1, starY - 8, 3, 17, '#f59e0b');
+    rect(starCx - 8, starY - 1, 17, 3, '#f59e0b');
+    rect(starCx, starY - 7, 1, 15, '#fef08a');
+    rect(starCx - 7, starY, 15, 1, '#fef08a');
     // Diagonal rays
     for (let d = 1; d <= 4; d++) {
-      px(treeCx - d, starY - d, '#fde047');
-      px(treeCx + d, starY - d, '#fde047');
-      px(treeCx - d, starY + d, '#fde047');
-      px(treeCx + d, starY + d, '#fde047');
+      px(starCx - d, starY - d, '#fde047');
+      px(starCx + d, starY - d, '#fde047');
+      px(starCx - d, starY + d, '#fde047');
+      px(starCx + d, starY + d, '#fde047');
     }
-    rect(treeCx - 2, starY - 2, 5, 5, '#fef3c7');
-    rect(treeCx - 1, starY - 1, 3, 3, '#ffffff');
+    rect(starCx - 2, starY - 2, 5, 5, '#fef3c7');
+    rect(starCx - 1, starY - 1, 3, 3, '#ffffff');
     // Subtle pulsing outer star sparkles
     if (sp > 0.86) {
-      px(treeCx, starY - 11, '#fffbeb');
-      px(treeCx, starY + 11, '#fffbeb');
-      px(treeCx - 11, starY, '#fffbeb');
-      px(treeCx + 11, starY, '#fffbeb');
+      px(starCx, starY - 11, '#fffbeb');
+      px(starCx, starY + 11, '#fffbeb');
+      px(starCx - 11, starY, '#fffbeb');
+      px(starCx + 11, starY, '#fffbeb');
     }
 
     if (hoveredZone === 'tree') {
-      ellipse(treeCx, starY, 13, 13, '#fef9c3', 0.25);
+      ellipse(starCx, starY, 13, 13, '#fef9c3', 0.25);
     }
   }
 
@@ -1296,13 +1510,23 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     }
   }
 
-  function drawForegroundFraming() {
-    // Bottom corner pine tips for cinematic depth
-    drawPineSilhouette(12, WORLD_H + 14, 58, 42, '#071b21', '#7ea3c9', 0);
-    drawPineSilhouette(WORLD_W - 10, WORLD_H + 16, 62, 44, '#071b21', '#7ea3c9', 0);
+  function drawForegroundFraming(t) {
+    // Hai cụm thông tiền cảnh đung đưa mạnh hơn tạo chiều sâu gần–xa
+    const wLeft = reducedMotion ? 0 : getWindAt(12, t) * 5.8 + Math.sin(t * 2.1) * 0.9;
+    const wRight = reducedMotion ? 0 : getWindAt(WORLD_W - 10, t) * 6.2 + Math.sin(t * 2.0 + 1.2) * 0.9;
+    drawPineSilhouette(12, WORLD_H + 14, 62, 46, '#071b21', '#89aed1', wLeft);
+    drawPineSilhouette(WORLD_W - 10, WORLD_H + 16, 66, 48, '#071b21', '#89aed1', wRight);
   }
 
   function drawParticles() {
+    // Vệt tuyết cuốn là là mặt đất khi gió lùa qua
+    for (const d of spindrift) {
+      rect(Math.round(d.x), Math.round(d.y), d.len, 1, '#f0f9ff', d.life * 0.42);
+    }
+    // Bụi tuyết rụng ra từ cành thông khi gặp cơn gió mạnh
+    for (const p of branchSnow) {
+      rect(Math.round(p.x), Math.round(p.y), p.size, p.size, '#f8fafc', Math.min(1, p.life) * 0.9);
+    }
     // Chimney smoke puffs
     for (const p of smoke) {
       const a = p.life * 0.45;
@@ -1414,19 +1638,108 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
       if (giftPop[id] === 0) delete giftPop[id];
     }
 
-    // Smoke puffs from cabin chimney
+    // Cập nhật cơn gió gọi bằng thao tác chạm
+    if (manualGust.active) {
+      manualGust.x += dt * 150;
+      manualGust.strength = Math.max(0.2, manualGust.strength - dt * 0.08);
+      if (manualGust.x > WORLD_W + 140) {
+        manualGust.active = false;
+      }
+    }
+
+    // Sao băng pixel thi thoảng xẹt qua trời
+    if (!reducedMotion) {
+      if (shootingStar) {
+        shootingStar.x += shootingStar.vx * dt;
+        shootingStar.y += shootingStar.vy * dt;
+        shootingStar.life -= dt;
+        if (shootingStar.life <= 0) shootingStar = null;
+      } else {
+        shootingStarTimer -= dt;
+        if (shootingStarTimer <= 0) {
+          shootingStarTimer = 12 + Math.random() * 6;
+          shootingStar = {
+            x: 80 + Math.random() * 260,
+            y: 16 + Math.random() * 44,
+            vx: 145 + Math.random() * 45,
+            vy: 56 + Math.random() * 18,
+            life: 1.05,
+            maxLife: 1.05,
+          };
+        }
+      }
+    }
+
+    // Smoke puffs from cabin chimney (bent dynamically by wind)
     smokeTimer -= dt;
     if (smokeTimer <= 0) {
-      smokeTimer = 0.55;
+      smokeTimer = 0.5;
       smoke.push({ x: 69, y: 85, vx: 6 + Math.random() * 4, vy: -12 - Math.random() * 4, r: 3, life: 1 });
     }
     for (let i = smoke.length - 1; i >= 0; i--) {
       const p = smoke[i];
-      p.x += p.vx * dt + Math.sin(time * 1.5 + i) * 1.5 * dt;
+      const w = getWindAt(p.x, time);
+      p.x += (p.vx + w * 18) * dt + Math.sin(time * 1.6 + i) * 1.5 * dt;
       p.y += p.vy * dt;
       p.r += dt * 2.2;
       p.life -= dt * 0.28;
       if (p.life <= 0) smoke.splice(i, 1);
+    }
+
+    // Bụi tuyết rụng khỏi cành thông khi gặp cơn gió mạnh
+    if (!reducedMotion) {
+      branchSnowTimer -= dt;
+      if (branchSnowTimer <= 0 && branchSnow.length < 45) {
+        branchSnowTimer = 0.14;
+        for (let i = 0; i < midPines.length; i++) {
+          if (gustCooldown[i] > 0) {
+            gustCooldown[i] = Math.max(0, gustCooldown[i] - 0.14);
+            continue;
+          }
+          const p = midPines[i];
+          const w = getWindAt(p.x, time);
+          if (w > 0.62 && Math.random() < 0.35) {
+            gustCooldown[i] = 1.6 + Math.random() * 1.4;
+            branchSnow.push({
+              x: p.x + (Math.random() - 0.5) * p.w * 0.55,
+              y: p.baseY - p.h * (0.45 + Math.random() * 0.38),
+              vx: 20 + w * 22 + Math.random() * 10,
+              vy: 14 + Math.random() * 14,
+              size: Math.random() > 0.72 ? 2 : 1,
+              life: 0.9 + Math.random() * 0.55,
+            });
+          }
+        }
+      }
+    }
+    for (let i = branchSnow.length - 1; i >= 0; i--) {
+      const p = branchSnow[i];
+      p.x += (p.vx + getWindAt(p.x, time) * 8) * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 0.85;
+      if (p.life <= 0 || p.y > WORLD_H) branchSnow.splice(i, 1);
+    }
+
+    // Vệt tuyết cuốn là là mặt đất khi có gió lùa
+    if (!reducedMotion) {
+      spindriftTimer -= dt;
+      const sampleWind = getWindAt(WORLD_W * 0.4, time);
+      if (spindriftTimer <= 0 && spindrift.length < 18 && sampleWind > 0.45) {
+        spindriftTimer = 0.25;
+        spindrift.push({
+          x: Math.random() * (WORLD_W * 0.85),
+          y: 208 + Math.random() * 48,
+          vx: 44 + sampleWind * 42 + Math.random() * 20,
+          len: 6 + Math.floor(Math.random() * 10),
+          life: 0.8 + Math.random() * 0.5,
+        });
+      }
+    }
+    for (let i = spindrift.length - 1; i >= 0; i--) {
+      const d = spindrift[i];
+      d.x += d.vx * dt;
+      d.life -= dt * 0.78;
+      if (d.life <= 0 || d.x > WORLD_W + 16) spindrift.splice(i, 1);
     }
 
     // Frosty reindeer breath puffs
@@ -1444,11 +1757,13 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
       if (p.life <= 0) breath.splice(i, 1);
     }
 
-    // Falling snow
+    // Falling snow (3 layers, tilted & accelerated smoothly by wind field)
     const motionScale = reducedMotion ? 0.25 : 1;
     for (const s of snow) {
-      s.y += s.speed * dt * motionScale;
-      s.x += (Math.sin(time * s.sway + s.phase) * 6 + 4) * dt * motionScale;
+      const w = getWindAt(s.x, time);
+      const layerMul = s.layer === 0 ? 0.5 : s.layer === 1 ? 0.85 : 1.25;
+      s.y += s.speed * (1 + Math.max(0, w) * 0.2) * dt * motionScale;
+      s.x += (Math.sin(time * s.sway + s.phase) * 5 + 5 + w * 28) * layerMul * dt * motionScale;
       if (s.y > WORLD_H + 2) {
         s.y = -2;
         s.x = Math.random() * WORLD_W;
@@ -1553,6 +1868,7 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     drawDitherSky();
     drawAurora(time);
     drawStarsAndMoon(time);
+    drawShootingStar();
     drawMountains();
     drawForest(time);
     drawSnowGround(time);
@@ -1561,7 +1877,8 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     drawElvesWorkshop(time);
     drawReindeerArea(time);
     drawGifts(time);
-    drawForegroundFraming();
+    drawEnvironmentProps(time);
+    drawForegroundFraming(time);
     drawParticles();
     drawSpeechBubble();
 
@@ -1741,7 +2058,9 @@ export function createPixelNoelScene(canvas, config, callbacks = {}) {
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
     if (moved < 9 && dragDist < 12) {
       const pt = screenToWorld(e.clientX, e.clientY);
-      triggerHit(hitTest(pt.x, pt.y));
+      const hit = hitTest(pt.x, pt.y);
+      if (hit) triggerHit(hit);
+      else triggerGust(pt.x);
     }
     notifyZone();
   }

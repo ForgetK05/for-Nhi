@@ -89,12 +89,12 @@
       <div id="giftMenuList" class="gift-menu-list"></div>
     </nav>
 
-    <!-- Collapsible YouTube / Spotify Music Drawer -->
+    <!-- Collapsible MP3 Music Drawer -->
     <aside id="musicDrawer" class="music-drawer" aria-label="Trình phát nhạc Giáng sinh" hidden>
       <div class="drawer-header">
         <div class="music-meta">
-          <span id="musicBadge" class="provider-badge" data-provider="youtube">YOUTUBE</span>
-          <span id="musicTrackName" class="music-track">Giai điệu Giáng sinh ấm áp</span>
+          <span id="musicBadge" class="provider-badge" data-provider="box">HỘP NHẠC</span>
+          <span id="musicTrackName" class="music-track">Hộp nhạc Đêm Giáng Sinh</span>
         </div>
         <button id="musicCloseBtn" class="icon-btn" type="button" aria-label="Thu gọn trình phát nhạc">
           <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
@@ -103,29 +103,77 @@
         </button>
       </div>
 
-      <div id="musicFrameSlot" class="music-frame-slot"></div>
+      <div class="mp3-player">
+        <button
+          id="musicPlayPauseBtn"
+          class="pixel-btn pixel-btn--play"
+          type="button"
+          aria-label="Phát nhạc"
+        >
+          <svg id="musicPlayIcon" class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2h2v2h2v2h2v1h2v2h-2v1H8v2H6v2H4V2z" fill="currentColor" />
+          </svg>
+          <svg id="musicPauseIcon" class="icon-svg" viewBox="0 0 16 16" aria-hidden="true" hidden>
+            <rect x="3" y="2" width="4" height="12" fill="currentColor" />
+            <rect x="9" y="2" width="4" height="12" fill="currentColor" />
+          </svg>
+        </button>
 
-      <form id="musicForm" class="music-form" novalidate>
-        <label class="music-label" for="musicUrlInput">Nghe tạm link YouTube hoặc Spotify khác</label>
-        <div class="music-input-row">
+        <div class="mp3-progress">
           <input
-            id="musicUrlInput"
-            class="music-input"
-            type="url"
-            inputmode="url"
-            autocomplete="off"
-            placeholder="Dán link YouTube hoặc Spotify..."
+            id="musicSeekSlider"
+            class="mp3-range"
+            type="range"
+            min="0"
+            max="100"
+            step="0.5"
+            value="0"
+            aria-label="Tua nhạc"
+            disabled
           />
-          <button class="pixel-btn pixel-btn--compact" type="submit">Đổi</button>
+          <div class="mp3-time-row">
+            <span id="musicTimeLabel" class="mp3-time">Hộp nhạc · Lặp</span>
+          </div>
         </div>
-        <p id="musicError" class="music-error" role="alert" hidden></p>
-        <div class="music-footer">
-          <p id="musicNote" class="music-note">
-            Tải lại trang sẽ quay về nhạc mặc định của chủ trang.
-          </p>
-          <button id="musicResetBtn" class="link-btn" type="button" hidden>Về nhạc gốc</button>
-        </div>
-      </form>
+      </div>
+
+      <div class="mp3-vol-row">
+        <svg class="icon-svg mp3-vol-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2 6h3l4-3v10l-4-3H2V6z" fill="currentColor" />
+          <path d="M11 5h1v6h-1V5zm2-2h1v10h-1V3z" fill="currentColor" opacity="0.85" />
+        </svg>
+        <input
+          id="musicVolumeSlider"
+          class="mp3-range"
+          type="range"
+          min="0"
+          max="1"
+          step="0.02"
+          value="0.7"
+          aria-label="Âm lượng"
+        />
+      </div>
+
+      <div class="mp3-actions">
+        <input
+          id="mp3FileInput"
+          type="file"
+          accept=".mp3,audio/mpeg"
+          hidden
+        />
+        <button id="musicPickBtn" class="pixel-btn pixel-btn--compact mp3-pick-btn" type="button">
+          <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M7 2h2v6h3v2H9v1H7v-1H4V8h3V2zM2 12h12v2H2v-2z" fill="currentColor" />
+          </svg>
+          <span>Chọn file .mp3</span>
+        </button>
+        <button id="musicResetBtn" class="link-btn" type="button" hidden>Về nhạc gốc</button>
+      </div>
+
+      <p id="musicError" class="music-error" role="alert" hidden></p>
+      <p id="musicNote" class="music-note">
+        Chọn hoặc kéo thả file .mp3 từ máy để nghe tạm (tải lại trang sẽ về nhạc mặc định).
+      </p>
     </aside>
 
     <!-- Mobile Portrait Quick-Pan Navigation -->

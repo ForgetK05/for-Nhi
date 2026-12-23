@@ -1,88 +1,37 @@
 import assert from 'node:assert/strict';
 import { CONFIG } from '../config.js';
-import { parseMusicUrl } from '../music.js';
+import { formatTime, validateDefaultMp3Path, validateMp3File } from '../music.js';
 
 const validBoxStyles = new Set(['ruby', 'emerald', 'sapphire', 'ginger', 'starlight']);
 
-// --- YouTube URL parsing ---
-{
-  const r = parseMusicUrl('https://www.youtube.com/watch?v=fEvM-OUbaKs');
-  assert.equal(r.ok, true);
-  assert.equal(r.provider, 'youtube');
-  assert.equal(r.id, 'fEvM-OUbaKs');
-  assert.equal(
-    r.embedUrl,
-    'https://www.youtube-nocookie.com/embed/fEvM-OUbaKs?playsinline=1&rel=0',
-  );
-}
-{
-  const r = parseMusicUrl('https://youtu.be/dQw4w9WgXcQ?t=42', { autoplay: true });
-  assert.equal(r.ok, true);
-  assert.equal(r.provider, 'youtube');
-  assert.equal(r.id, 'dQw4w9WgXcQ');
-  assert.match(r.embedUrl, /autoplay=1/);
-}
-{
-  const r = parseMusicUrl('https://www.youtube.com/shorts/abcdefghijk');
-  assert.equal(r.ok, true);
-  assert.equal(r.id, 'abcdefghijk');
-}
-{
-  const r = parseMusicUrl('https://music.youtube.com/watch?v=fEvM-OUbaKs');
-  assert.equal(r.ok, true);
-  assert.equal(r.provider, 'youtube');
-}
-{
-  const r = parseMusicUrl('https://www.youtube.com/playlist?list=PL1234567890abcdef');
-  assert.equal(r.ok, true);
-  assert.equal(r.kind, 'playlist');
-  assert.match(r.embedUrl, /videoseries\?playsinline=1&rel=0&list=PL1234567890abcdef/);
-}
+// --- MP3 file validation ---
+assert.equal(validateMp3File({ name: 'LastChristmas.mp3', type: 'audio/mpeg' }).ok, true);
+assert.equal(validateMp3File({ name: 'noel.MP3', type: '' }).ok, true); // iOS Files app case
+assert.equal(validateMp3File({ name: 'track', type: 'audio/mp3' }).ok, true);
+assert.equal(validateMp3File({ name: 'song.wav', type: 'audio/wav' }).ok, false);
+assert.equal(validateMp3File({ name: 'photo.png', type: 'image/png' }).ok, false);
+assert.equal(validateMp3File(null).ok, false);
 
-// --- Spotify URL parsing ---
-{
-  const r = parseMusicUrl('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc');
-  assert.equal(r.ok, true);
-  assert.equal(r.provider, 'spotify');
-  assert.equal(r.kind, 'track');
-  assert.equal(
-    r.embedUrl,
-    'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC?utm_source=generator&theme=0',
-  );
-}
-{
-  const r = parseMusicUrl('https://open.spotify.com/intl-vi/playlist/37i9dQZF1DX0Yxoavh5qJV');
-  assert.equal(r.ok, true);
-  assert.equal(r.provider, 'spotify');
-  assert.equal(r.kind, 'playlist');
-}
-{
-  const r = parseMusicUrl('https://open.spotify.com/album/1DFixLWuPkv3KT3TnV35m3');
-  assert.equal(r.ok, true);
-  assert.equal(r.kind, 'album');
-}
+// --- Owner defaultFile path validation ---
+assert.equal(validateDefaultMp3Path('').ok, true);
+assert.equal(validateDefaultMp3Path('./music/noel.mp3').ok, true);
+assert.equal(validateDefaultMp3Path('music/winter-song.MP3').ok, true);
+assert.equal(validateDefaultMp3Path('../secret.mp3').ok, false);
+assert.equal(validateDefaultMp3Path('https://evil.example/a.mp3').ok, false);
+assert.equal(validateDefaultMp3Path('javascript:alert(1).mp3').ok, false);
+assert.equal(validateDefaultMp3Path('./music/noel.wav').ok, false);
 
-// --- Invalid & unsafe URLs ---
-for (const bad of [
-  '',
-  '   ',
-  'not-a-url',
-  'javascript:alert(1)',
-  'data:text/html,<script>alert(1)</script>',
-  'https://evil.example/watch?v=fEvM-OUbaKs',
-  'https://youtube.com.evil.example/watch?v=fEvM-OUbaKs',
-  'https://open.spotify.com/user/somebody',
-  'https://www.youtube.com/watch?v=short',
-]) {
-  const r = parseMusicUrl(bad);
-  assert.equal(r.ok, false, `Expected failure for: ${bad}`);
-  assert.ok(r.error && r.error.length > 0);
-}
+// --- Time formatting ---
+assert.equal(formatTime(0), '0:00');
+assert.equal(formatTime(65.9), '1:05');
+assert.equal(formatTime(192), '3:12');
+assert.equal(formatTime(Number.NaN), '0:00');
+assert.equal(formatTime(-5), '0:00');
 
 // --- Owner CONFIG schema ---
 assert.ok(CONFIG.site?.title, 'CONFIG.site.title is required');
-const defaultMusic = parseMusicUrl(CONFIG.music?.defaultUrl);
-assert.equal(defaultMusic.ok, true, 'CONFIG.music.defaultUrl must be a valid YouTube/Spotify URL');
+const defaultMusic = validateDefaultMp3Path(CONFIG.music?.defaultFile);
+assert.equal(defaultMusic.ok, true, 'CONFIG.music.defaultFile must be empty or a valid relative .mp3 path');
 assert.ok(Array.isArray(CONFIG.gifts) && CONFIG.gifts.length >= 1, 'Need at least 1 gift');
 const seenIds = new Set();
 for (const gift of CONFIG.gifts) {
@@ -98,4 +47,6 @@ for (const key of ['santa', 'reindeer', 'elves', 'tree']) {
   );
 }
 
-console.log(`PASS: smoke tests passed (${CONFIG.gifts.length} gifts, default music: ${defaultMusic.provider})`);
+console.log(
+  `PASS: smoke tests passed (${CONFIG.gifts.length} gifts, default music: ${defaultMusic.path || 'built-in music box'})`,
+);
