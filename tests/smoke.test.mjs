@@ -22,6 +22,8 @@ import {
 import {
   SCENE_WIDTH,
   SCENE_HEIGHT,
+  PixelOpeningScene,
+  unlockFireworkAudio,
   createFlakes,
   createFireworkParticles,
   createCelebrationProps,
@@ -68,6 +70,10 @@ assert.equal(PALETTE_PRESETS.christmas, 0);
 assert.equal(CHRISTMAS_PALETTE_20.length, 20);
 assert.equal(GAMEBOY_PALETTE_4.length, 4);
 
+// --- Opening scene & audio unlock safe no-op in Node ---
+assert.equal(typeof PixelOpeningScene, 'function');
+assert.doesNotThrow(() => unlockFireworkAudio(false));
+
 // --- Finale scene & celebration props ---
 assert.equal(SCENE_WIDTH, 180);
 assert.equal(SCENE_HEIGHT, 320);
@@ -83,12 +89,17 @@ assert.ok(props.some((p) => p.kind === 'star'));
 assert.ok(fs.existsSync(path.join(root, 'assets', 'video.mp4')));
 assert.ok(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').includes('context.docx'));
 
-// --- index.html: video-only entry, cache busting, brand-new pop-up gift card ---
+// --- index.html: 16-bit opening stage, cache busting, buffering indicator, pop-up gift card ---
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const required of [
-  'styles.css?v=20261224',
-  'app.js?v=20261224',
-  'id="videoPlayOverlay"',
+  'styles.css?v=20261224b',
+  'app.js?v=20261224b',
+  'id="openingStage"',
+  'id="openingCanvas"',
+  'id="openGiftBtn"',
+  'id="videoLoadingIndicator"',
+  'Gửi Nhi,',
+  'Bật loa để nghe nhạc nhé',
   'id="pixelCanvas"',
   'id="lyricsOverlay"',
   'id="finaleCanvas"',
@@ -102,6 +113,7 @@ for (const required of [
   assert.ok(html.includes(required), `index.html missing: ${required}`);
 }
 for (const removed of [
+  'id="videoPlayOverlay"',
   'id="introOverlay"',
   'id="pixelEnvelopeStage"',
   'id="cardLetter"',
@@ -111,9 +123,14 @@ for (const removed of [
   assert.equal(html.includes(removed), false, `Old element should be removed: ${removed}`);
 }
 
-// --- styles.css: candy-cane border, animations unlocked (opt-in .is-reduced-motion) ---
+// --- styles.css: opening stage, buffering indicator, candy-cane border, unlocked animations ---
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 for (const required of [
+  '.opening-stage',
+  '.opening-cta-btn',
+  '.video-loading-indicator',
+  'is-exiting',
+  'pixelDotBounce',
   'repeating-linear-gradient',
   'giftRiseFromBottom',
   'cardBurstOpen',
@@ -124,6 +141,7 @@ for (const required of [
 ]) {
   assert.ok(css.includes(required), `styles.css missing: ${required}`);
 }
+assert.equal(css.includes('.video-play-overlay'), false, 'Old .video-play-overlay style should be removed');
 assert.equal(
   css.includes('@media (prefers-reduced-motion: reduce)'),
   false,
@@ -132,8 +150,18 @@ assert.equal(
 
 // --- app.js safety ---
 const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-for (const required of ["toggleAttribute('hidden'", 'SETTINGS.reduceMotion', 'scheduleAuto', 'clearAutoTimers']) {
+for (const required of [
+  "toggleAttribute('hidden'",
+  'SETTINGS.reduceMotion',
+  'scheduleAuto',
+  'clearAutoTimers',
+  'PixelOpeningScene',
+  'unlockFireworkAudio',
+  'visibilitychange',
+  'waiting',
+  'aria-busy',
+]) {
   assert.ok(appJs.includes(required), `app.js missing: ${required}`);
 }
 
-console.log('PASS: Video-only entry, unlocked animations, pop-up gift box & candy-cane Santa card tests passed');
+console.log('PASS: 16-bit opening stage, mobile/iOS fixes, pop-up gift box & candy-cane Santa card tests passed');

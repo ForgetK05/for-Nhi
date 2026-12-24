@@ -160,6 +160,361 @@ const STARS = [
   [104, 144, 1], [68, 134, 1], [128, 128, 1],
 ];
 
+function drawTopGarland(ctx, t) {
+  for (let x = 0; x < SCENE_WIDTH; x += 1) {
+    const wave = Math.sin((x / SCENE_WIDTH) * Math.PI * 3);
+    const gy = 14 + Math.round(Math.abs(wave) * 9);
+    px(ctx, x, gy - 2, 1, 5, x % 3 === 0 ? '#133629' : '#235C42');
+    if (x % 5 === 0) px(ctx, x, gy + 3, 2, 2, '#1A4B37');
+    if (x % 7 === 0) px(ctx, x, gy - 3, 2, 1, '#CFE2F5');
+  }
+
+  const step = 12;
+  const phaseIdx = Math.floor(t * 2.2);
+  for (let x = 6, idx = 0; x < SCENE_WIDTH - 4; x += step, idx += 1) {
+    const wave = Math.sin((x / SCENE_WIDTH) * Math.PI * 3);
+    const gy = 18 + Math.round(Math.abs(wave) * 9);
+    const col = BULB_COLORS[(idx + phaseIdx) % BULB_COLORS.length];
+    px(ctx, x, gy - 1, 1, 2, '#1C1917');
+    px(ctx, x - 1, gy + 1, 4, 4, `${col}55`);
+    px(ctx, x, gy + 1, 2, 2, col);
+    px(ctx, x, gy + 1, 1, 1, '#FFFFFF');
+  }
+}
+
+/**
+ * Animated 16-Bit Pixel Christmas Eve Opening Stage:
+ * Clear dark starry sky (top third kept clean for greeting copy), subtle mid-sky
+ * aurora shimmer, glowing centerpiece Christmas tree with tinsel, ornaments,
+ * gifts & flaring star topper, falling snow, and top fairy-light garland.
+ */
+export class PixelOpeningScene {
+  constructor(canvas, options = {}) {
+    this.canvas = canvas;
+    this.canvas.width = SCENE_WIDTH;
+    this.canvas.height = SCENE_HEIGHT;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.ctx.imageSmoothingEnabled = false;
+
+    this.flakes = createFlakes(42, SCENE_WIDTH, SCENE_HEIGHT, 1224);
+    this.rafId = null;
+    this.lastTime = 0;
+    this.elapsed = 0;
+    this.flashStrength = 0;
+    this.active = false;
+    this.reducedMotion = Boolean(options.reduceMotion);
+
+    this._onVisibility = () => {
+      if (document.hidden && this.rafId !== null) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      } else if (!document.hidden && this.active && !this.reducedMotion && this.rafId === null) {
+        this.lastTime = performance.now();
+        this.rafId = window.requestAnimationFrame((t) => this._tick(t));
+      }
+    };
+  }
+
+  start() {
+    this.active = true;
+    this._render(this.elapsed);
+    if (this.reducedMotion || this.rafId !== null) return;
+    document.addEventListener('visibilitychange', this._onVisibility);
+    this.lastTime = performance.now();
+    this.rafId = window.requestAnimationFrame((t) => this._tick(t));
+  }
+
+  stop() {
+    this.active = false;
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  triggerStarFlash() {
+    this.flashStrength = 1;
+    this._render(this.elapsed);
+  }
+
+  _tick(now) {
+    if (!this.active) return;
+    this.rafId = window.requestAnimationFrame((t) => this._tick(t));
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    this.elapsed += dt;
+
+    if (this.flashStrength > 0) {
+      this.flashStrength = Math.max(0, this.flashStrength - dt * 2.1);
+    }
+
+    for (let i = 0; i < this.flakes.length; i += 1) {
+      const f = this.flakes[i];
+      f.y += f.vy * dt * 0.72;
+      f.x += (f.vx + Math.sin(this.elapsed * 1.2 + f.phase) * 4) * dt;
+      if (f.y > SCENE_HEIGHT + 3) {
+        f.y = -3;
+        f.x = (f.x + 29) % SCENE_WIDTH;
+      }
+      if (f.x < -3) f.x = SCENE_WIDTH + 2;
+      if (f.x > SCENE_WIDTH + 3) f.x = -2;
+    }
+
+    this._render(this.elapsed);
+  }
+
+  _render(t) {
+    const ctx = this.ctx;
+
+    // 1. 5-band deep starry midnight sky with dither seams
+    const bands = [
+      [0, 56, '#050A16'],
+      [56, 56, '#09142B'],
+      [112, 54, '#0F2042'],
+      [166, 58, '#172C54'],
+      [224, 96, '#1E355E'],
+    ];
+    for (let i = 0; i < bands.length; i += 1) {
+      const [y, h, col] = bands[i];
+      px(ctx, 0, y, SCENE_WIDTH, h, col);
+      if (i < bands.length - 1) {
+        const nextCol = bands[i + 1][2];
+        for (let x = 0; x < SCENE_WIDTH; x += 2) {
+          px(ctx, x, y + h - 2, 1, 1, nextCol);
+          px(ctx, x + 1, y + h - 1, 1, 1, nextCol);
+        }
+      }
+    }
+
+    // Subtle mid-sky emerald/cyan shimmer (keeps top third dark for high-contrast greeting)
+    for (let x = 0; x < SCENE_WIDTH; x += 2) {
+      const base = 138 + Math.round(Math.sin(x * 0.05 + t * 0.75) * 6);
+      const bandH = 16 + Math.round(Math.cos(x * 0.08 - t * 0.9) * 5);
+      for (let dy = 0; dy < bandH; dy += 2) {
+        if (((x + dy + Math.floor(t * 5)) & 3) === 0) continue;
+        const k = dy / bandH;
+        const col =
+          k < 0.35
+            ? 'rgba(52, 211, 153, 0.22)'
+            : k < 0.7
+              ? 'rgba(34, 211, 238, 0.16)'
+              : 'rgba(167, 139, 250, 0.10)';
+        px(ctx, x, base - dy, 2, 2, col);
+      }
+    }
+
+    // 2. Crisp twinkling stars
+    for (let i = 0; i < STARS.length; i += 1) {
+      const [sx, sy, kind] = STARS[i];
+      const pulse = Math.sin(t * (1.6 + (i % 5) * 0.35) + i * 1.7);
+      if (kind === 3 && pulse > -0.1) {
+        const bright = pulse > 0.45 ? '#FFFBEB' : '#C2D6E8';
+        px(ctx, sx, sy, 1, 1, '#FFFFFF');
+        px(ctx, sx - 1, sy, 1, 1, bright);
+        px(ctx, sx + 1, sy, 1, 1, bright);
+        px(ctx, sx, sy - 1, 1, 1, bright);
+        px(ctx, sx, sy + 1, 1, 1, bright);
+      } else {
+        const dim = pulse > 0.2 ? '#E6F0FA' : pulse > -0.4 ? '#8EAAD0' : '#4E6790';
+        px(ctx, sx, sy, 1, 1, dim);
+      }
+    }
+
+    // Warm dithered aura behind centerpiece tree (90, 178)
+    for (let dy = -56; dy <= 56; dy += 2) {
+      for (let dx = -44; dx <= 44; dx += 2) {
+        const norm = (dx * dx) / (44 * 44) + (dy * dy) / (56 * 56);
+        if (norm < 1 && ((dx + dy) & 2) === 0) {
+          const alpha = (1 - norm) * 0.16 + this.flashStrength * (1 - norm) * 0.12;
+          px(ctx, 90 + dx, 178 + dy, 2, 2, `rgba(252,224,120,${alpha.toFixed(3)})`);
+        }
+      }
+    }
+
+    // 3. Far rolling snowy hill + framing dark distant pines
+    for (let x = 0; x < SCENE_WIDTH; x += 1) {
+      const hillY = 228 - Math.round(Math.sin(x * 0.036 + 0.3) * 6 + Math.cos(x * 0.07) * 2);
+      px(ctx, x, hillY, 1, 30, '#1B2F52');
+      if (x % 3 !== 0) px(ctx, x, hillY, 1, 2, '#5F7FA8');
+    }
+    drawPineTree(ctx, 22, 240, 48, '#0D2622', '#173B33', '#B8CFE6');
+    drawPineTree(ctx, 158, 242, 46, '#0D2622', '#173B33', '#B8CFE6');
+
+    // 4. Foreground snow bank fading to deep navy-slate shadow for crisp bottom CTA contrast
+    for (let x = 0; x < SCENE_WIDTH; x += 1) {
+      const snowTop = 236 + Math.round(Math.sin(x * 0.035 + 1.1) * 4);
+      px(ctx, x, snowTop, 1, SCENE_HEIGHT - snowTop, '#182848');
+      px(ctx, x, snowTop, 1, 3, '#E8F3FF');
+      px(ctx, x, snowTop + 3, 1, 5, '#B8CFE8');
+      px(ctx, x, snowTop + 8, 1, 7, '#587299');
+      px(ctx, x, snowTop + 15, 1, 8, '#283E66');
+      px(ctx, x, snowTop + 23, 1, SCENE_HEIGHT - (snowTop + 23), '#0D172E');
+    }
+    // Dither seam between mid-shadow snow & deep CTA backdrop
+    for (let x = 0; x < SCENE_WIDTH; x += 2) {
+      px(ctx, x, 258, 1, 1, '#0D172E');
+      px(ctx, x + 1, 257, 1, 1, '#283E66');
+    }
+
+    // 5. Centerpiece glowing 16-bit Christmas tree
+    this._drawCenterTree(ctx, 90, 236, t);
+
+    // Subtle ground snow glints flanking the tree
+    const glints = [[46, 242], [132, 240], [34, 249], [146, 248]];
+    for (let i = 0; i < glints.length; i += 1) {
+      if (Math.sin(t * 3.8 + i * 1.9) > 0.42) {
+        const [gx, gy] = glints[i];
+        px(ctx, gx, gy, 1, 1, '#FFFBEB');
+        px(ctx, gx - 1, gy, 1, 1, '#FCE078');
+        px(ctx, gx + 1, gy, 1, 1, '#FCE078');
+        px(ctx, gx, gy - 1, 1, 1, '#FCE078');
+        px(ctx, gx, gy + 1, 1, 1, '#FCE078');
+      }
+    }
+
+    // 6. Top pine garland & twinkling fairy lights (matches finale)
+    drawTopGarland(ctx, t);
+
+    // 7. Gentle multi-layer falling snow
+    for (let i = 0; i < this.flakes.length; i += 1) {
+      const f = this.flakes[i];
+      ctx.fillStyle = `rgba(244, 250, 255, ${f.alpha.toFixed(2)})`;
+      ctx.fillRect(Math.round(f.x), Math.round(f.y), f.size, f.size);
+    }
+  }
+
+  _drawCenterTree(ctx, cx, baseY, t) {
+    // Soft tree shadow on snow
+    px(ctx, cx - 28, baseY - 1, 56, 3, 'rgba(13, 23, 46, 0.55)');
+
+    // Sturdy wood trunk
+    px(ctx, cx - 5, baseY - 12, 10, 12, '#3B2218');
+    px(ctx, cx - 3, baseY - 12, 4, 12, '#5C3317');
+
+    // Multi-tier snow-dusted 16-bit pine (~98px tall from baseY)
+    const tiers = [
+      { y: baseY - 11, halfW: 31, h: 18 },
+      { y: baseY - 24, halfW: 27, h: 18 },
+      { y: baseY - 38, halfW: 23, h: 17 },
+      { y: baseY - 52, halfW: 19, h: 17 },
+      { y: baseY - 66, halfW: 15, h: 16 },
+      { y: baseY - 79, halfW: 11, h: 15 },
+      { y: baseY - 90, halfW: 7, h: 12 },
+    ];
+    for (let ti = 0; ti < tiers.length; ti += 1) {
+      const tier = tiers[ti];
+      for (let row = 0; row < tier.h; row += 1) {
+        const progress = row / tier.h;
+        const rw = Math.max(1, Math.round(tier.halfW * progress));
+        const y = tier.y - tier.h + row;
+        const col = row % 3 === 0 ? '#0D3324' : row % 2 === 0 ? '#1A5A3E' : '#27724F';
+        px(ctx, cx - rw, y, rw * 2 + 1, 1, col);
+        // Darker right shade for crisp 16-bit volume
+        if (rw > 3) {
+          px(ctx, cx + Math.floor(rw * 0.45), y, Math.ceil(rw * 0.55), 1, '#0D3324');
+        }
+        // Snow-dusted tips on bottom scalloped edge
+        if (row === tier.h - 2 && rw > 2) {
+          for (let sx = -rw; sx <= rw; sx += 4) {
+            px(ctx, cx + sx, y, 2, 1, '#E8F3FF');
+            px(ctx, cx + sx, y + 1, 1, 1, '#C2D6E8');
+          }
+        }
+      }
+    }
+
+    // Golden pixel tinsel swags draped across tiers
+    const swags = [
+      { y: baseY - 74, w: 9 },
+      { y: baseY - 58, w: 14 },
+      { y: baseY - 41, w: 19 },
+      { y: baseY - 24, w: 24 },
+    ];
+    for (let s = 0; s < swags.length; s += 1) {
+      const sw = swags[s];
+      for (let dx = -sw.w; dx <= sw.w; dx += 1) {
+        const k = dx / sw.w;
+        const curve = Math.round((1 - k * k) * 3 + k * 2);
+        const col = Math.abs(dx) % 2 === 0 ? '#FCE078' : '#E8A838';
+        px(ctx, cx + dx, sw.y + curve, 1, 1, col);
+      }
+    }
+
+    // 18 twinkling colorful pixel ornaments
+    const ornaments = [
+      [cx - 2, baseY - 82], [cx + 4, baseY - 76],
+      [cx - 6, baseY - 68], [cx + 2, baseY - 66], [cx + 8, baseY - 61],
+      [cx - 10, baseY - 53], [cx - 1, baseY - 51], [cx + 9, baseY - 48],
+      [cx - 15, baseY - 40], [cx - 5, baseY - 39], [cx + 5, baseY - 38], [cx + 15, baseY - 35],
+      [cx - 18, baseY - 26], [cx - 8, baseY - 24], [cx + 2, baseY - 23], [cx + 12, baseY - 22], [cx + 20, baseY - 19],
+      [cx - 22, baseY - 14],
+    ];
+    for (let i = 0; i < ornaments.length; i += 1) {
+      const [ox, oy] = ornaments[i];
+      const glow = Math.sin(t * 2.9 + i * 1.15);
+      const on = glow > -0.35;
+      const col = on ? BULB_COLORS[i % BULB_COLORS.length] : '#5B667A';
+      if (on) {
+        px(ctx, ox - 1, oy, 4, 2, `${col}44`);
+        px(ctx, ox, oy - 1, 2, 4, `${col}44`);
+      }
+      px(ctx, ox, oy, 2, 2, col);
+      if (on && glow > 0.35) {
+        px(ctx, ox, oy, 1, 1, '#FFFFFF');
+      }
+    }
+
+    // 3 wrapped pixel gift boxes tucked under the tree
+    // Left crimson box
+    px(ctx, cx - 22, baseY - 9, 11, 9, '#D93829');
+    px(ctx, cx - 18, baseY - 9, 3, 9, '#FCE078');
+    px(ctx, cx - 22, baseY - 5, 11, 2, '#FCE078');
+    px(ctx, cx - 19, baseY - 11, 5, 2, '#FCE078');
+    // Center gold box
+    px(ctx, cx - 4, baseY - 7, 9, 7, '#E8A838');
+    px(ctx, cx - 1, baseY - 7, 2, 7, '#D93829');
+    px(ctx, cx - 4, baseY - 4, 9, 1, '#D93829');
+    px(ctx, cx - 2, baseY - 9, 4, 2, '#D93829');
+    // Right emerald box
+    px(ctx, cx + 11, baseY - 11, 12, 11, '#235C42');
+    px(ctx, cx + 16, baseY - 11, 2, 11, '#F472B6');
+    px(ctx, cx + 11, baseY - 6, 12, 2, '#F472B6');
+    px(ctx, cx + 14, baseY - 13, 6, 2, '#F472B6');
+
+    // Animated golden star topper at (90, 131) with exit flare
+    const starY = baseY - 105;
+    const pulse = Math.sin(t * 3.4);
+    const flare = this.flashStrength;
+    const rayLen = 4 + (pulse > 0.2 ? 1 : 0) + Math.round(flare * 10);
+    const haloR = 7 + Math.round(flare * 14);
+
+    for (let dy = -haloR; dy <= haloR; dy += 2) {
+      for (let dx = -haloR; dx <= haloR; dx += 2) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= haloR * haloR) {
+          const alpha = (1 - Math.sqrt(d2) / haloR) * (0.26 + flare * 0.48);
+          px(ctx, cx + dx, starY + dy, 2, 2, `rgba(252,224,120,${alpha.toFixed(3)})`);
+        }
+      }
+    }
+
+    const rayColor = flare > 0.1 || pulse > 0 ? '#FFF7C2' : '#FCE078';
+    px(ctx, cx, starY - rayLen, 1, rayLen * 2 + 1, rayColor);
+    px(ctx, cx - rayLen, starY, rayLen * 2 + 1, 1, rayColor);
+    if (flare > 0.15) {
+      const diag = Math.round(flare * 8);
+      for (let i = -diag; i <= diag; i += 1) {
+        px(ctx, cx + i, starY + i, 1, 1, '#FFFBEB');
+        px(ctx, cx + i, starY - i, 1, 1, '#FFFBEB');
+      }
+    }
+    px(ctx, cx - 2, starY - 1, 5, 3, '#FCE078');
+    px(ctx, cx - 1, starY - 2, 3, 5, '#FCE078');
+    px(ctx, cx - 1, starY - 1, 3, 3, '#FFFFFF');
+  }
+}
+
 /**
  * Animated Christmas Night 2D Pixel Art Scene:
  * Clear starry sky, waving Aurora Borealis, flying Santa sleigh, Home Alone mansion,
@@ -389,7 +744,7 @@ export class PixelFinaleScene {
     }
 
     // 11. Top pine garland & twinkling fairy lights
-    this._drawTopGarland(ctx, t);
+    drawTopGarland(ctx, t);
 
     // 12. Multi-layer pixel snowfall
     for (let i = 0; i < this.flakes.length; i += 1) {
@@ -748,28 +1103,6 @@ export class PixelFinaleScene {
       }
     }
   }
-
-  _drawTopGarland(ctx, t) {
-    for (let x = 0; x < SCENE_WIDTH; x += 1) {
-      const wave = Math.sin((x / SCENE_WIDTH) * Math.PI * 3);
-      const gy = 14 + Math.round(Math.abs(wave) * 9);
-      px(ctx, x, gy - 2, 1, 5, x % 3 === 0 ? '#133629' : '#235C42');
-      if (x % 5 === 0) px(ctx, x, gy + 3, 2, 2, '#1A4B37');
-      if (x % 7 === 0) px(ctx, x, gy - 3, 2, 1, '#CFE2F5');
-    }
-
-    const step = 12;
-    const phaseIdx = Math.floor(t * 2.2);
-    for (let x = 6, idx = 0; x < SCENE_WIDTH - 4; x += step, idx += 1) {
-      const wave = Math.sin((x / SCENE_WIDTH) * Math.PI * 3);
-      const gy = 18 + Math.round(Math.abs(wave) * 9);
-      const col = BULB_COLORS[(idx + phaseIdx) % BULB_COLORS.length];
-      px(ctx, x, gy - 1, 1, 2, '#1C1917');
-      px(ctx, x - 1, gy + 1, 4, 4, `${col}55`);
-      px(ctx, x, gy + 1, 2, 2, col);
-      px(ctx, x, gy + 1, 1, 1, '#FFFFFF');
-    }
-  }
 }
 
 /**
@@ -989,17 +1322,53 @@ export class PixelFireworksBurst {
   }
 }
 
+let sharedAudioCtx = null;
+
+function getSharedAudioContext() {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+/**
+ * Unlocks Web Audio synchronously inside the user's opening tap gesture
+ * so iOS Safari allows the firework chime 41 seconds later at the finale.
+ */
+export function unlockFireworkAudio(reduceMotion = false) {
+  if (reduceMotion || typeof window === 'undefined') return;
+  try {
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const silentBuf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = silentBuf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // Audio unlock failure must never block opening transition
+  }
+}
+
 /**
  * Subtle synthesized 8-bit firework pop + festive chime via Web Audio API.
- * Safe no-op when muted, unsupported, or explicit reduceMotion is true.
+ * Reuses the unlocked shared AudioContext so iOS Safari & replays both play cleanly.
  */
 export function playFireworkChime(muted = false, reduceMotion = false) {
   if (muted || reduceMotion || typeof window === 'undefined') return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
 
   try {
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const now = ctx.currentTime;
 
     // Gentle filtered pop burst
@@ -1038,10 +1407,6 @@ export function playFireworkChime(muted = false, reduceMotion = false) {
       osc.start(t0);
       osc.stop(t0 + 0.45);
     });
-
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 1100);
   } catch {
     // Audio playback failure must never block visual fireworks / card reveal
   }

@@ -1,9 +1,11 @@
 import { SETTINGS, VIDEO_LYRICS, getActiveLyric } from './settings.js';
 import { PixelVideoRenderer } from './pixel-shader.js';
 import {
+  PixelOpeningScene,
   PixelFinaleScene,
   PixelSnowCurtain,
   PixelFireworksBurst,
+  unlockFireworkAudio,
   playFireworkChime,
 } from './pixel-scene.js';
 
@@ -15,13 +17,18 @@ if (reduceMotion) {
 const videoLayer = document.getElementById('videoLayer');
 const video = document.getElementById('sourceVideo');
 const pixelCanvas = document.getElementById('pixelCanvas');
-const videoPlayOverlay = document.getElementById('videoPlayOverlay');
+
+const openingStage = document.getElementById('openingStage');
+const openingCanvas = document.getElementById('openingCanvas');
+const openGiftBtn = document.getElementById('openGiftBtn');
+const openGiftLabel = document.getElementById('openGiftLabel');
 
 const playerHud = document.getElementById('playerHud');
 const muteBtn = document.getElementById('muteBtn');
 const iconVolOn = document.getElementById('iconVolOn');
 const iconVolOff = document.getElementById('iconVolOff');
 const pauseIndicator = document.getElementById('pauseIndicator');
+const videoLoadingIndicator = document.getElementById('videoLoadingIndicator');
 const lyricsOverlay = document.getElementById('lyricsOverlay');
 const lyricEn = document.getElementById('lyricEn');
 const lyricVi = document.getElementById('lyricVi');
@@ -36,7 +43,10 @@ const replayBtn = document.getElementById('replayBtn');
 const statusNotice = document.getElementById('statusNotice');
 
 let isInFinale = false;
+let isStartingVideo = false;
 let autoTimers = [];
+let openLoadingTimer = null;
+let bufferTimer = null;
 let lastLyricKey = '';
 
 function scheduleAuto(fn, delayMs) {
@@ -53,6 +63,59 @@ function clearAutoTimers() {
     window.clearTimeout(autoTimers[i]);
   }
   autoTimers = [];
+}
+
+function setOpenBtnLoading(loading) {
+  openGiftBtn.setAttribute('aria-busy', String(loading));
+  openGiftBtn.disabled = loading;
+  openGiftLabel.textContent = loading ? 'Đang mở quà...' : 'Mở quà';
+}
+
+function clearOpenLoadingTimer() {
+  if (openLoadingTimer !== null) {
+    window.clearTimeout(openLoadingTimer);
+    openLoadingTimer = null;
+  }
+}
+
+function clearBufferIndicator() {
+  if (bufferTimer !== null) {
+    window.clearTimeout(bufferTimer);
+    bufferTimer = null;
+  }
+  videoLoadingIndicator.hidden = true;
+}
+
+function scheduleBufferIndicator() {
+  if (isInFinale || !openingStage.hidden || video.paused || video.ended) {
+    clearBufferIndicator();
+    return;
+  }
+  if (bufferTimer !== null) return;
+  bufferTimer = window.setTimeout(() => {
+    bufferTimer = null;
+    if (!isInFinale && openingStage.hidden && !video.paused && !video.ended) {
+      videoLoadingIndicator.hidden = false;
+    }
+  }, 300);
+}
+
+function waitForFirstFrame(timeoutMs = 1500) {
+  if (video.readyState >= 2) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      video.removeEventListener('loadeddata', finish);
+      video.removeEventListener('playing', finish);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, timeoutMs);
+    video.addEventListener('loadeddata', finish, { once: true });
+    video.addEventListener('playing', finish, { once: true });
+  });
 }
 
 function showNotice(msg) {
@@ -84,10 +147,15 @@ const renderer = new PixelVideoRenderer(pixelCanvas, video, {
     }
   },
 });
+// Keep WebGL idle until the user opens the gift so the opening canvas stays light
+renderer.stop();
 
+const openingScene = new PixelOpeningScene(openingCanvas, { reduceMotion });
 const finaleScene = new PixelFinaleScene(finaleCanvas, { reduceMotion });
 const snowCurtain = new PixelSnowCurtain(snowCurtainCanvas, { reduceMotion });
 const fireworks = new PixelFireworksBurst(snowCurtainCanvas, { reduceMotion });
+
+openingScene.start();
 
 // SVGElement has no IDL .hidden property — always use toggleAttribute('hidden', ...)
 function syncMuteUI() {
@@ -99,11 +167,11 @@ function syncMuteUI() {
 }
 
 function syncPauseUI() {
-  pauseIndicator.hidden = !video.paused || !videoPlayOverlay.hidden || isInFinale;
+  pauseIndicator.hidden = !video.paused || !openingStage.hidden || isInFinale || isStartingVideo;
 }
 
 function syncLyricsUI() {
-  if (!SETTINGS.showLyrics || isInFinale || !videoPlayOverlay.hidden) {
+  if (!SETTINGS.showLyrics || isInFinale || !openingStage.hidden) {
     lyricsOverlay.hidden = true;
     lastLyricKey = '';
     return;
@@ -127,38 +195,90 @@ function syncLyricsUI() {
 }
 
 async function startVideo() {
+  if (isStartingVideo || openingStage.hidden) return;
+  isStartingVideo = true;
   isInFinale = false;
   clearAutoTimers();
-  videoPlayOverlay.hidden = true;
-  playerHud.hidden = false;
-  pauseIndicator.hidden = true;
+  clearBufferIndicator();
   hideNotice();
+
+  // Unlock iOS Safari Web Audio synchronously inside the opening tap gesture
+  unlockFireworkAudio(reduceMotion);
+
   video.muted = false;
   syncMuteUI();
 
+  clearOpenLoadingTimer();
+  openLoadingTimer = window.setTimeout(() => {
+    openLoadingTimer = null;
+    if (isStartingVideo) setOpenBtnLoading(true);
+  }, 220);
+
   try {
     await video.play();
+    await waitForFirstFrame(1500);
+    clearOpenLoadingTimer();
+
+    renderer.syncGrid();
+    renderer.start();
+    renderer.renderNow();
+
+    openingScene.triggerStarFlash();
+    playerHud.hidden = false;
+    pauseIndicator.hidden = true;
+
+    if (reduceMotion) {
+      openingStage.hidden = true;
+      openingStage.classList.remove('is-exiting');
+      openingScene.stop();
+      isStartingVideo = false;
+      setOpenBtnLoading(false);
+      syncPauseUI();
+      syncLyricsUI();
+      return;
+    }
+
+    openingStage.classList.add('is-exiting');
+    syncLyricsUI();
+    scheduleAuto(() => {
+      openingStage.hidden = true;
+      openingStage.classList.remove('is-exiting');
+      openingScene.stop();
+      isStartingVideo = false;
+      setOpenBtnLoading(false);
+      syncPauseUI();
+      syncLyricsUI();
+    }, 420);
   } catch (err) {
+    clearOpenLoadingTimer();
+    isStartingVideo = false;
+    setOpenBtnLoading(false);
+    renderer.stop();
+    playerHud.hidden = true;
     if (err && err.name === 'NotAllowedError') {
-      videoPlayOverlay.hidden = false;
-      playerHud.hidden = true;
+      showNotice('Chạm lại nút Mở quà để bắt đầu phát video kèm nhạc nhé.');
     } else {
       showNotice('Không phát được video. Hãy chạm lại hoặc tải lại trang.');
     }
+    syncPauseUI();
   }
-  syncPauseUI();
-  syncLyricsUI();
 }
 
 function enterFinale() {
   if (isInFinale) return;
   isInFinale = true;
+  isStartingVideo = false;
   clearAutoTimers();
+  clearOpenLoadingTimer();
+  clearBufferIndicator();
+  setOpenBtnLoading(false);
+  openingStage.hidden = true;
+  openingStage.classList.remove('is-exiting');
+  openingScene.stop();
   video.pause();
   playerHud.hidden = true;
   pauseIndicator.hidden = true;
   lyricsOverlay.hidden = true;
-  videoPlayOverlay.hidden = true;
   festiveCardWrap.hidden = true;
   festiveCardWrap.classList.remove('is-revealing');
   giftPopStage.hidden = true;
@@ -213,10 +333,17 @@ function enterFinale() {
 
 function replayVideo() {
   isInFinale = false;
+  isStartingVideo = false;
   clearAutoTimers();
+  clearOpenLoadingTimer();
+  clearBufferIndicator();
+  setOpenBtnLoading(false);
   snowCurtain.cancel();
   fireworks.cancel();
   finaleScene.stop();
+  openingScene.stop();
+  openingStage.hidden = true;
+  openingStage.classList.remove('is-exiting');
   finaleLayer.hidden = true;
   festiveCardWrap.hidden = true;
   festiveCardWrap.classList.remove('is-revealing');
@@ -235,7 +362,7 @@ function replayVideo() {
 }
 
 /* ---------- Events ---------- */
-videoPlayOverlay.addEventListener('click', startVideo);
+openGiftBtn.addEventListener('click', startVideo);
 
 video.addEventListener('loadeddata', () => {
   renderer.syncGrid();
@@ -243,17 +370,38 @@ video.addEventListener('loadeddata', () => {
 });
 
 video.addEventListener('play', () => {
+  if (!isInFinale) renderer.start();
+  clearBufferIndicator();
   syncPauseUI();
   syncLyricsUI();
 });
-video.addEventListener('pause', syncPauseUI);
+video.addEventListener('pause', () => {
+  clearBufferIndicator();
+  syncPauseUI();
+});
+video.addEventListener('waiting', scheduleBufferIndicator);
+video.addEventListener('stalled', scheduleBufferIndicator);
+video.addEventListener('playing', clearBufferIndicator);
+video.addEventListener('canplay', clearBufferIndicator);
 video.addEventListener('volumechange', syncMuteUI);
 video.addEventListener('timeupdate', syncLyricsUI);
 video.addEventListener('seeked', syncLyricsUI);
-video.addEventListener('ended', enterFinale);
+video.addEventListener('ended', () => {
+  clearBufferIndicator();
+  enterFinale();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !isInFinale && openingStage.hidden) {
+    if (!video.paused) video.pause();
+    renderer.stop();
+    clearBufferIndicator();
+    syncPauseUI();
+  }
+});
 
 videoLayer.addEventListener('click', () => {
-  if (isInFinale || !videoPlayOverlay.hidden) return;
+  if (isInFinale || !openingStage.hidden || isStartingVideo) return;
   if (video.paused || video.ended) {
     video.play().catch(() => {});
   } else {
@@ -273,7 +421,7 @@ replayBtn.addEventListener('click', replayVideo);
 document.addEventListener('keydown', (e) => {
   const tag = e.target && e.target.tagName;
   if (tag === 'BUTTON' || tag === 'INPUT') return;
-  if (e.code === 'Space' && !isInFinale && videoPlayOverlay.hidden) {
+  if (e.code === 'Space' && !isInFinale && openingStage.hidden) {
     e.preventDefault();
     if (video.paused) video.play().catch(() => {});
     else video.pause();

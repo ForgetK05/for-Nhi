@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#060B18" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Giáng Sinh 16-Bit</title>
+    <title>Gửi Nhi — Giáng Sinh 16-Bit</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Press+Start+2P&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=20261224" />
+    <link rel="stylesheet" href="./styles.css?v=20261224b" />
   </head>
   <body>
     <main class="stage-shell" id="stageShell">
@@ -32,14 +32,34 @@
         <div class="crt-overlay" aria-hidden="true"></div>
       </section>
 
-      <!-- Màn chạm mở video: duy nhất 1 nút Play nhỏ trong suốt, KHÔNG có thư -->
-      <button id="videoPlayOverlay" class="video-play-overlay" type="button" aria-label="Phát video Giáng sinh">
-        <span class="play-circle-btn" aria-hidden="true">
-          <svg class="play-triangle" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <polygon points="4,2 14,8 4,14" fill="currentColor" />
-          </svg>
-        </span>
-      </button>
+      <!-- Màn mở đầu 16-Bit: Cây thông Noel lung linh + Lời gửi Nhi + Nút Mở quà -->
+      <section id="openingStage" class="opening-stage" aria-label="Màn mở đầu quà Giáng sinh gửi Nhi">
+        <canvas id="openingCanvas" width="180" height="320" aria-hidden="true"></canvas>
+        <div class="opening-content">
+          <header class="opening-header">
+            <p class="opening-eyebrow">GIÁNG SINH 2026</p>
+            <h1 class="opening-title">Gửi Nhi,</h1>
+            <p class="opening-subtitle">Một món quà nhỏ cho đêm Noel ấm áp</p>
+          </header>
+
+          <div class="opening-cta-wrap">
+            <button id="openGiftBtn" class="opening-cta-btn" type="button" aria-busy="false">
+              <svg class="pixel-icon opening-btn-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <polygon points="4,2 14,8 4,14" fill="currentColor" />
+              </svg>
+              <span id="openGiftLabel" class="opening-btn-label">Mở quà</span>
+            </button>
+            <p class="opening-sound-hint">
+              <svg class="pixel-icon opening-hint-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <path d="M2 6h3l4-3v10l-4-3H2V6z" fill="currentColor" />
+                <rect x="11" y="5" width="1" height="6" fill="currentColor" />
+                <rect x="13" y="3" width="1" height="10" fill="currentColor" />
+              </svg>
+              <span>Bật loa để nghe nhạc nhé</span>
+            </p>
+          </div>
+        </div>
+      </section>
 
       <!-- HUD siêu gọn khi video đang phát: nút Loa + Lyrics song ngữ -->
       <div id="playerHud" class="player-hud" hidden>
@@ -60,6 +80,11 @@
             <rect x="3" y="2" width="4" height="12" fill="currentColor" />
             <rect x="9" y="2" width="4" height="12" fill="currentColor" />
           </svg>
+        </div>
+
+        <div id="videoLoadingIndicator" class="video-loading-indicator" hidden role="status" aria-live="polite">
+          <span class="pixel-loader-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="video-loading-text">Đang tải video...</span>
         </div>
 
         <div id="lyricsOverlay" class="lyrics-overlay" hidden aria-live="polite">
@@ -176,7 +201,7 @@
 
               <header class="card-head">
                 <p class="card-to reveal-line">Gửi Nhi,</p>
-                <h1 class="card-title reveal-line">MERRY CHRISTMAS!</h1>
+                <h2 class="card-title reveal-line">MERRY CHRISTMAS!</h2>
               </header>
 
               <div class="card-body">
@@ -212,6 +237,6 @@
       <div id="statusNotice" class="status-notice" role="status" hidden></div>
     </main>
 
-    <script type="module" src="./app.js?v=20261224"></script>
+    <script type="module" src="./app.js?v=20261224b"></script>
   </body>
 </html>
