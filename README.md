@@ -4,7 +4,7 @@ Trang web Giáng sinh **toàn màn hình cho iPhone & Android** phong cách **16
 
 ## Link gửi bạn bè
 
-`https://forgetk05.github.io/Christmas-Tree/`
+`https://forgetk05.github.io/for-Nhi/`
 
 ## Trải nghiệm
 
