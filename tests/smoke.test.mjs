@@ -92,8 +92,10 @@ assert.ok(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').includes('conte
 // --- index.html: 16-bit opening stage, cache busting, buffering indicator, pop-up gift card ---
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const required of [
-  'styles.css?v=20261224b',
-  'app.js?v=20261224b',
+  'styles.css?v=20261224c',
+  'app.js?v=20261224c',
+  'Tiny5',
+  'Handjet',
   'id="openingStage"',
   'id="openingCanvas"',
   'id="openGiftBtn"',
@@ -114,6 +116,7 @@ for (const required of [
 }
 for (const removed of [
   'id="videoPlayOverlay"',
+  'Be+Vietnam+Pro',
   'id="introOverlay"',
   'id="pixelEnvelopeStage"',
   'id="cardLetter"',
@@ -129,6 +132,12 @@ for (const required of [
   '.opening-stage',
   '.opening-cta-btn',
   '.video-loading-indicator',
+  '--font-pixel-display',
+  '--font-pixel-body',
+  'snowBreezeLine',
+  'frostGlowPulse',
+  'lyricSnowBreeze',
+  'cardSnowBreeze',
   'is-exiting',
   'pixelDotBounce',
   'repeating-linear-gradient',

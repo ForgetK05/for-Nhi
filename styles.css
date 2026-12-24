@@ -10,7 +10,9 @@
   --cream: #FFF8EB;
 
   --font-arcade: 'Press Start 2P', monospace;
-  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-pixel-display: 'Tiny5', monospace;
+  --font-pixel-body: 'Handjet', monospace;
+  --font-body: var(--font-pixel-body);
 }
 
 *,
@@ -192,30 +194,41 @@ button:focus-visible,
 
 .opening-eyebrow {
   margin: 0 0 8px;
-  font-family: var(--font-arcade);
-  font-size: 0.64rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font-pixel-display);
+  font-weight: 400;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
   color: var(--gold-bright);
   text-shadow: 0 2px 0 rgba(6, 11, 24, 0.9);
+  animation: snowBreezeLine 4.6s ease-in-out infinite;
 }
 
 .opening-title {
   margin: 0 0 6px;
-  font-size: clamp(1.6rem, 7vw, 2rem);
-  font-weight: 700;
-  line-height: 1.2;
+  font-family: var(--font-pixel-display);
+  font-weight: 400;
+  font-size: clamp(2.05rem, 8.5vw, 2.55rem);
+  line-height: 1.15;
+  letter-spacing: 0.03em;
   color: var(--cream);
   text-shadow:
-    0 3px 0 rgba(6, 11, 24, 0.9),
+    0 3px 0 rgba(6, 11, 24, 0.92),
     0 0 18px rgba(252, 224, 120, 0.28);
+  animation:
+    snowBreezeLine 5s ease-in-out -1.2s infinite,
+    frostGlowPulse 3.2s ease-in-out infinite;
 }
 
 .opening-subtitle {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.45;
+  font-family: var(--font-pixel-body);
+  font-size: 1.16rem;
+  font-weight: 500;
+  line-height: 1.38;
+  letter-spacing: 0.02em;
   color: var(--ice);
   text-shadow: 0 2px 6px rgba(6, 11, 24, 0.95);
+  animation: snowBreezeLine 5.4s ease-in-out -2.3s infinite;
 }
 
 .opening-cta-wrap {
@@ -223,6 +236,7 @@ button:focus-visible,
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  animation: ctaGentleBreeze 5.8s ease-in-out -0.8s infinite;
 }
 
 .opening-cta-btn {
@@ -237,9 +251,10 @@ button:focus-visible,
   border-radius: 6px;
   background: var(--crimson);
   color: #FFFFFF;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--font-pixel-display);
+  font-size: 1.18rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   cursor: pointer;
   box-shadow:
     0 5px 0 var(--crimson-dark),
@@ -278,8 +293,10 @@ button:focus-visible,
   border-radius: 999px;
   background: rgba(6, 11, 24, 0.62);
   color: var(--gold-bright);
-  font-size: 0.78rem;
+  font-family: var(--font-pixel-body);
+  font-size: 0.98rem;
   font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .opening-hint-icon {
@@ -352,8 +369,10 @@ button:focus-visible,
   border-radius: 6px;
   background: rgba(6, 11, 24, 0.84);
   color: var(--cream);
-  font-size: 0.82rem;
+  font-family: var(--font-pixel-body);
+  font-size: 1.02rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -405,10 +424,13 @@ button:focus-visible,
   background: rgba(6, 11, 24, 0.74);
   backdrop-filter: blur(4px);
   text-align: center;
+  animation: lyricSnowBreeze 5.4s ease-in-out infinite;
 }
 
 .lyrics-overlay.is-swapping {
-  animation: lyricFadeIn 220ms ease-out;
+  animation:
+    lyricFadeIn 220ms ease-out,
+    lyricSnowBreeze 5.4s ease-in-out 220ms infinite;
 }
 
 @keyframes lyricFadeIn {
@@ -418,18 +440,22 @@ button:focus-visible,
 
 .lyric-en {
   margin: 0;
-  font-size: 0.94rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-family: var(--font-pixel-body);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
   color: #FFF7D6;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
 }
 
 .lyric-vi {
   margin: 0;
-  font-size: 0.8rem;
+  font-family: var(--font-pixel-body);
+  font-size: 1.04rem;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
   color: var(--ice);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
@@ -537,9 +563,10 @@ button:focus-visible,
   display: flex;
   flex-direction: column;
   align-items: center;
+  transform-origin: 50% 0%;
   animation:
     cardBurstOpen 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    cardFloat 3.4s ease-in-out 480ms infinite;
+    cardSnowBreeze 5.6s ease-in-out 480ms infinite;
 }
 
 @keyframes cardBurstOpen {
@@ -557,9 +584,47 @@ button:focus-visible,
   }
 }
 
-@keyframes cardFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+@keyframes cardSnowBreeze {
+  0%, 100% { transform: translate3d(-3.5px, 0, 0) rotate(-0.85deg); }
+  30% { transform: translate3d(1.5px, -2.5px, 0) rotate(0.45deg); }
+  55% { transform: translate3d(3.5px, -0.5px, 0) rotate(0.85deg); }
+  80% { transform: translate3d(-1px, -2px, 0) rotate(-0.4deg); }
+}
+
+@keyframes snowBreezeLine {
+  0%, 100% { transform: translate3d(-4px, 0, 0) rotate(-1.1deg); }
+  30% { transform: translate3d(2px, -2.5px, 0) rotate(0.6deg); }
+  55% { transform: translate3d(4px, 0.5px, 0) rotate(1.2deg); }
+  80% { transform: translate3d(-1.5px, -2px, 0) rotate(-0.5deg); }
+}
+
+@keyframes snowBreezeSoft {
+  0%, 100% { transform: translate3d(-2px, 0, 0) rotate(-0.5deg); }
+  50% { transform: translate3d(2px, -1.5px, 0) rotate(0.5deg); }
+}
+
+@keyframes frostGlowPulse {
+  0%, 100% {
+    text-shadow:
+      0 3px 0 rgba(6, 11, 24, 0.92),
+      0 0 12px rgba(252, 224, 120, 0.25);
+  }
+  50% {
+    text-shadow:
+      0 3px 0 rgba(6, 11, 24, 0.92),
+      0 0 22px rgba(252, 224, 120, 0.62),
+      0 0 8px rgba(207, 226, 246, 0.45);
+  }
+}
+
+@keyframes ctaGentleBreeze {
+  0%, 100% { transform: translate3d(-1.5px, 0, 0); }
+  50% { transform: translate3d(1.5px, -1.5px, 0); }
+}
+
+@keyframes lyricSnowBreeze {
+  0%, 100% { transform: translate3d(-2.5px, 0, 0) rotate(-0.4deg); }
+  50% { transform: translate3d(2.5px, -1px, 0) rotate(0.4deg); }
 }
 
 /* Waving 2D Pixel Santa peeking over top edge */
@@ -684,8 +749,10 @@ button:focus-visible,
 
 .card-to {
   margin: 0 0 6px;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-family: var(--font-pixel-display);
+  font-weight: 400;
+  font-size: 1.2rem;
+  letter-spacing: 0.03em;
   color: var(--pine-bright);
 }
 
@@ -706,8 +773,11 @@ button:focus-visible,
 
 .card-body p {
   margin: 0 0 11px;
-  font-size: 0.92rem;
-  line-height: 1.65;
+  font-family: var(--font-pixel-body);
+  font-size: 1.16rem;
+  font-weight: 500;
+  line-height: 1.48;
+  letter-spacing: 0.02em;
   color: #F4F8FC;
 }
 
@@ -720,14 +790,19 @@ button:focus-visible,
 
 .card-sign {
   margin: 0;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-family: var(--font-pixel-display);
+  font-weight: 400;
+  font-size: 1.06rem;
+  letter-spacing: 0.02em;
   color: var(--gold-bright);
 }
 
 .card-date {
   margin: 3px 0 14px;
-  font-size: 0.8rem;
+  font-family: var(--font-pixel-body);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   color: var(--ice);
 }
 
@@ -741,9 +816,10 @@ button:focus-visible,
   border-radius: 6px;
   background: var(--crimson);
   color: #FFFFFF;
-  font-family: var(--font-body);
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-family: var(--font-pixel-display);
+  font-size: 1.06rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
   cursor: pointer;
   box-shadow: 0 4px 0 var(--crimson-dark);
   transition: transform 120ms ease, filter 150ms ease;
@@ -762,8 +838,17 @@ button:focus-visible,
   opacity: 0;
   animation: lineReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.festive-card-wrap.is-revealing .card-to { animation-delay: 80ms; }
-.festive-card-wrap.is-revealing .card-title { animation-delay: 220ms; }
+.festive-card-wrap.is-revealing .card-to {
+  animation:
+    lineReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards,
+    snowBreezeSoft 4.8s ease-in-out 600ms infinite;
+}
+.festive-card-wrap.is-revealing .card-title {
+  animation:
+    lineReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 220ms forwards,
+    titleShimmer 2.4s ease-in-out 700ms infinite,
+    snowBreezeSoft 5.2s ease-in-out 700ms infinite;
+}
 .festive-card-wrap.is-revealing .card-body p:nth-child(1) { animation-delay: 380ms; }
 .festive-card-wrap.is-revealing .card-body p:nth-child(2) { animation-delay: 560ms; }
 .festive-card-wrap.is-revealing .card-body p:nth-child(3) { animation-delay: 740ms; }
@@ -785,7 +870,10 @@ button:focus-visible,
   border-radius: 6px;
   background: rgba(6, 11, 24, 0.92);
   color: var(--gold-bright);
-  font-size: 0.8rem;
+  font-family: var(--font-pixel-body);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   line-height: 1.4;
   text-align: center;
 }
